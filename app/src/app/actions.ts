@@ -98,3 +98,11 @@ export async function closeTicket(_: FormState, f: FormData) {
   const user = await requireUser();
   return run(async () => { await tickets.closeTicket(user, text(f, 'id')); redirect('/ho-tro/' + text(f, 'id')); });
 }
+export async function deleteAccount(_: FormState, f: FormData) {
+  const user = await requireUser();
+  return run(async () => {
+    await auth.deleteAccount(user.id, { password: text(f, 'password'), confirm: text(f, 'confirm') });
+    await clearSessionCookie();
+    redirect('/?da-xoa=1');
+  });
+}

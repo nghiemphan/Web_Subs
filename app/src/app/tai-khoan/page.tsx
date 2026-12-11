@@ -1,7 +1,8 @@
 import { ActionForm, Field } from '@/components/ActionForm';
 import { Page } from '@/components/Page';
 import { requireUser } from '@/lib/web';
-import { changePassword, startTotp, confirmTotp, logoutEverywhere } from '../actions';
+import { changePassword, startTotp, confirmTotp, logoutEverywhere, deleteAccount } from '../actions';
+import { DELETE_CONFIRM } from '@/lib/auth';
 
 export default async function Account() {
   const user = await requireUser();
@@ -21,5 +22,13 @@ export default async function Account() {
         <form action={logoutEverywhere} className="row"><button className="btn ghost">Đăng xuất mọi thiết bị</button></form>
       </div>
     </div>
+    {user.role === 'customer' && <details style={{ marginTop: 32 }}>
+      <summary>Xóa tài khoản</summary>
+      <p className="notice">Xóa là vĩnh viễn: bạn không đăng nhập lại được, email và tên bị xóa khỏi hệ thống. Lịch sử đơn và giao dịch được giữ lại ẩn danh theo quy định kế toán. Ví phải hết tiền và không còn đơn đang xử lý.</p>
+      <ActionForm action={deleteAccount} submit="Xóa vĩnh viễn tài khoản">
+        <Field name="password" label="Mật khẩu" type="password" autoComplete="current-password" required />
+        <Field name="confirm" label={`Gõ ${DELETE_CONFIRM} để xác nhận`} required autoComplete="off" />
+      </ActionForm>
+    </details>}
   </Page>;
 }

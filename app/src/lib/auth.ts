@@ -153,3 +153,26 @@ export async function confirmIdentity(userId: string, password: string, code: st
   if (!u.totp_enabled) throw new UserError('Cần bật xác thực hai lớp trước.', 403);
   await useTotp(userId, u.totp_secret!, code);
 }
+
+// Khách tự xóa tài khoản (F03). Đơn và sổ cái giữ lại cho kế toán nhưng không còn gắn với email, tên.
+export const DELETE_CONFIRM = 'XOA TAI KHOAN';
+export async function deleteAccount(userId: string, input: { password: string; confirm: string }) {
+  await limit('delete-account:' + userId, 5, 900);
+  if (input.confirm.trim().toUpperCase() !== DELETE_CONFIRM) throw new UserError(`Gõ đúng "${DELETE_CONFIRM}" để xác nhận.`);
+  const [u] = await query<UserRow & { email: string; role: Role }>('select * from users where id=$1 and status=$2', [userId, 'active']);
+  if (!u) throw new UserError('Không tìm thấy tài khoản.', 404);
+  if (u.role !== 'customer') throw new UserError('Tài khoản nhân viên phải được quản trị hạ quyền trước khi xóa.', 403);
+  if (u.password_hash && !await checkPassword(input.password, u.password_hash)) throw new UserError('Mật khẩu không đúng.', 401);
+  const email = u.email;
+  await transaction(async q => {
+    const [w] = await q<{ balance: number }>('select balance from wallets where user_id=$1 for update', [userId]);
+    if (w && w.balance > 0) throw new UserError('Ví còn tiền. Hãy dùng hết hoặc liên hệ hỗ trợ để rút trước khi xóa tài khoản.');
+    const open = await q(`select 1 from orders where user_id=$1 and status in ('pending','confirmed','running') limit 1`, [userId]);
+    if (open.length) throw new UserError('Bạn còn đơn đang xử lý. Hãy chờ đơn xong hoặc hủy trước khi xóa tài khoản.');
+    await q(`update users set email='deleted-'||id||'@deleted.invalid', name='', password_hash=null, totp_secret=null, totp_enabled=false, status='deleted' where id=$1`, [userId]);
+    await q('delete from oauth_accounts where user_id=$1', [userId]);
+    await q(`insert into audit_logs(actor_id,action,target) values ($1,'user.delete',$2)`, [userId, userId]);
+  });
+  await logoutAll(userId);
+  await sendMail(email, 'Tài khoản đã được xóa', 'Tài khoản LanTỏa gắn với email này đã bị xóa theo yêu cầu của bạn. Nếu không phải bạn, hãy liên hệ hỗ trợ ngay.').catch(console.error);
+}

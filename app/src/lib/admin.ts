@@ -80,6 +80,7 @@ export async function setUserStatus(who: Session, userId: string, status: 'activ
   await transaction(async q => {
     const [u] = await q<{ email: string; status: string }>('select email, status from users where id=$1 for update', [userId]);
     if (!u) throw new UserError('Không tìm thấy người dùng.', 404);
+    if (u.status === 'deleted') throw new UserError('Tài khoản đã xóa không mở lại được.');
     await q('update users set status=$2 where id=$1', [userId, status]);
     await audit(q, who, 'user.status', u.email, { status: u.status }, { status });
   });
