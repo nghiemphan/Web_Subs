@@ -14,10 +14,10 @@ const offset = (page: number) => (Math.max(1, Math.floor(page) || 1) - 1) * 30;
 export async function allOrders(who: Session, filter: OrderFilter = {}, page = 1) {
   requireRole(who, 'staff');
   const params: unknown[] = [];
-  const where = filterSql(filter, params, true);
+  const where = filterSql(filter, params, true, who.id);
   params.push(offset(page));
-  return query<Order & { email: string }>(`select o.id, o.code, o.status, o.total, o.target_url "targetUrl", o.created_at "createdAt", o.price_snapshot->>'name' "serviceName", u.email
-    from orders o join users u on u.id=o.user_id ${where.length ? 'where ' + where.join(' and ') : ''} order by o.created_at desc limit 30 offset $${params.length}`, params);
+  return query<Order & { email: string; assignee: string | null }>(`select o.id, o.code, o.status, o.total, o.target_url "targetUrl", o.created_at "createdAt", o.price_snapshot->>'name' "serviceName", u.email, a.email assignee
+    from orders o join users u on u.id=o.user_id left join users a on a.id=o.assigned_to ${where.length ? 'where ' + where.join(' and ') : ''} order by o.created_at desc limit 30 offset $${params.length}`, params);
 }
 export type { Status };
 

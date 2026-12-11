@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import * as admin from '@/lib/admin';
-import { addOrderFile, cancelOrder, partialRefund, removeOrderFile, setStatus, type Status } from '@/lib/orders';
+import { addNote, addOrderFile, assignOrder, cancelOrder, partialRefund, removeOrderFile, setStatus, type Status } from '@/lib/orders';
 import { run, text, type FormState } from '@/lib/form';
 import { requireUser } from '@/lib/web';
 import type { Session } from '@/lib/auth';
@@ -62,4 +62,10 @@ export async function uploadOrderFile(_: FormState, f: FormData) {
 }
 export async function deleteOrderFile(_: FormState, f: FormData) {
   return act(async who => { await removeOrderFile(who, text(f, 'id'), text(f, 'fileId')); return 'Đã gỡ tệp.'; });
+}
+export async function assignAction(_: FormState, f: FormData) {
+  return act(async who => { await assignOrder(who, text(f, 'id'), text(f, 'staff') || null); return 'Đã cập nhật người phụ trách.'; });
+}
+export async function noteAction(_: FormState, f: FormData) {
+  return act(async who => { await addNote(who, text(f, 'id'), text(f, 'body')); return 'Đã thêm ghi chú.'; });
 }

@@ -37,19 +37,21 @@ export async function createOrder(userId: string, input: { service: string; amou
 }
 
 // Bộ lọc dùng chung cho danh sách đơn của khách và của quản trị. Ngày tính theo giờ Việt Nam.
-export type OrderFilter = { status?: Status; q?: string; from?: string; to?: string };
+// assignee chỉ dùng ở trang quản trị: 'me', 'none' hoặc mã nhân viên.
+export type OrderFilter = { status?: Status; q?: string; from?: string; to?: string; assignee?: string };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-export function parseFilter(p: Record<string, string | undefined>): OrderFilter {
+export function parseFilter(p: Record<string, string | undefined>, staff = false): OrderFilter {
   const f: OrderFilter = {};
   if (p.tt && p.tt in STATUS_LABEL) f.status = p.tt as Status;
   const q = p.q?.trim().slice(0, 100);
   if (q) f.q = q;
   if (p.tu && DAY.test(p.tu) && !isNaN(Date.parse(p.tu))) f.from = p.tu;
   if (p.den && DAY.test(p.den) && !isNaN(Date.parse(p.den))) f.to = p.den;
+  if (staff && (p.nv === 'me' || p.nv === 'none' || (p.nv && UUID.test(p.nv)))) f.assignee = p.nv;
   return f;
 }
 // Trả về điều kiện SQL cho bảng orders có bí danh o; params được nối thêm vào mảng truyền vào.
-export function filterSql(f: OrderFilter, params: unknown[], searchEmail = false) {
+export function filterSql(f: OrderFilter, params: unknown[], searchEmail = false, me?: string) {
   const where: string[] = [];
   const add = (v: unknown) => { params.push(v); return '$' + params.length; };
   if (f.status) where.push('o.status=' + add(f.status));
@@ -59,6 +61,8 @@ export function filterSql(f: OrderFilter, params: unknown[], searchEmail = false
   }
   if (f.from) where.push(`o.created_at >= (${add(f.from)}::date)::timestamp at time zone 'Asia/Ho_Chi_Minh'`);
   if (f.to) where.push(`o.created_at < (${add(f.to)}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh'`);
+  if (f.assignee === 'none') where.push('o.assigned_to is null');
+  else if (f.assignee) where.push('o.assigned_to=' + add(f.assignee === 'me' ? me : f.assignee));
   return where;
 }
 const O_COLUMNS = COLUMNS.split(', ').map(c => 'o.' + c).join(', ');
@@ -151,5 +155,46 @@ export async function partialRefund(who: Session, id: string, amount: number, no
     if (o.status !== 'running') throw new UserError('Chỉ hoàn một phần khi đơn đang chạy.');
     if (!Number.isInteger(amount) || amount < 1 || amount > o.total) throw new UserError('Số tiền hoàn không hợp lệ.');
     await move(q, who, o, 'partially_refunded', amount, note.slice(0, 500));
+  });
+}
+
+// ---- Giao việc và ghi chú nội bộ (F12) ----
+export type Note = { id: string; body: string; author: string; createdAt: Date };
+export async function staffInfo(who: Session, id: string) {
+  requireRole(who, 'staff');
+  const [o] = UUID.test(id) ? await query<{ assignedTo: string | null; assignee: string | null }>(
+    'select o.assigned_to "assignedTo", u.email assignee from orders o left join users u on u.id=o.assigned_to where o.id=$1', [id]) : [];
+  if (!o) throw notFound();
+  const notes = await query<Note>('select n.id, n.body, u.email author, n.created_at "createdAt" from order_notes n join users u on u.id=n.author_id where n.order_id=$1 order by n.created_at', [id]);
+  return { ...o, notes };
+}
+export async function listStaff(who: Session) {
+  requireRole(who, 'staff');
+  return query<{ id: string; email: string; name: string }>(`select id, email, name from users where role in ('staff','admin') and status='active' and totp_enabled order by email`);
+}
+// Nhân viên tự nhận hoặc trả đơn; quản trị giao cho bất kỳ nhân viên nào.
+export async function assignOrder(who: Session, id: string, staffId: string | null) {
+  requireRole(who, 'staff');
+  if (who.role !== 'admin' && staffId !== null && staffId !== who.id) throw new UserError('Chỉ quản trị mới giao đơn cho người khác.', 403);
+  await transaction(async q => {
+    const o = await lock(q, who, id);
+    const [cur] = await q<{ assignedTo: string | null }>('select assigned_to "assignedTo" from orders where id=$1', [o.id]);
+    if (who.role !== 'admin' && staffId === null && cur.assignedTo !== who.id) throw new UserError('Bạn chỉ trả lại được đơn của mình.', 403);
+    if (who.role !== 'admin' && staffId !== null && cur.assignedTo && cur.assignedTo !== who.id) throw new UserError('Đơn đã có người phụ trách. Nhờ quản trị giao lại.', 403);
+    if (staffId) {
+      const [s] = UUID.test(staffId) ? await q(`select 1 from users where id=$1 and role in ('staff','admin') and status='active'`, [staffId]) : [];
+      if (!s) throw new UserError('Không tìm thấy nhân viên.');
+    }
+    await q('update orders set assigned_to=$2, updated_at=now() where id=$1', [o.id, staffId]);
+    await q(`insert into audit_logs(actor_id,action,target,before,after) values ($1,'order.assign',$2,$3,$4)`, [who.id, o.code, { assignedTo: cur.assignedTo }, { assignedTo: staffId }]);
+  });
+}
+export async function addNote(who: Session, id: string, body: string) {
+  requireRole(who, 'staff');
+  const text = body.trim().slice(0, 2000);
+  if (!text) throw new UserError('Nhập ghi chú.');
+  await transaction(async q => {
+    const o = await lock(q, who, id);
+    await q('insert into order_notes(order_id,author_id,body) values ($1,$2,$3)', [o.id, who.id, text]);
   });
 }

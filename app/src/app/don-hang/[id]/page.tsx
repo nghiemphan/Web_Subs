@@ -7,6 +7,7 @@ import { money } from '@/lib/pricing';
 import { requireUser } from '@/lib/web';
 import { cancelOrder } from '../../actions';
 import { deleteOrderFile, uploadOrderFile } from '../../admin/actions';
+import { StaffPanel } from './StaffPanel';
 
 const time = (d: Date) => d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 const size = (n: number) => n < 1024 * 1024 ? Math.ceil(n / 1024) + ' KB' : (n / 1024 / 1024).toFixed(1) + ' MB';
@@ -35,6 +36,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
       <input id="file" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.docx,.csv" />
       <Field name="note" label="Ghi chú cho khách (không bắt buộc)" maxLength={300} />
     </ActionForm>}
+
+    {staff && <StaffPanel user={user} orderId={o.id} />}
 
     {o.status === 'pending' && o.userId === user.id && <ActionForm action={cancelOrder} submit="Hủy đơn và hoàn tiền" className="narrow"><input type="hidden" name="id" value={o.id} /></ActionForm>}
   </Page>;
