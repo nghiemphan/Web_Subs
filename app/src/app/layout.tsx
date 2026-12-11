@@ -4,13 +4,20 @@ import type { CSSProperties, ReactNode } from 'react';
 import { DEFAULT_SITE, getImages, getSite } from '@/lib/admin';
 import { currentUser } from '@/lib/web';
 import { logout } from './actions';
+import { ContactDock } from '@/components/ContactDock';
+import { appUrl } from '@/lib/mail';
 
 export const dynamic = 'force-dynamic';
 const site = () => getSite().catch(() => DEFAULT_SITE);
 const images = () => getImages().catch(() => ({} as Awaited<ReturnType<typeof getImages>>));
 export async function generateMetadata() {
   const [s, img] = await Promise.all([site(), images()]);
-  return { title: `${s.appName} | ${s.slogan}`, icons: { icon: img.favicon ? '/api/files/' + img.favicon : '/favicon.svg' } };
+  return {
+    metadataBase: new URL(appUrl('/')),
+    title: `${s.appName} | ${s.slogan}`,
+    description: `${s.appName}: chạy quảng cáo chính thức và làm nội dung cho Facebook, TikTok, YouTube, Instagram, Shopee. Người thật, giá minh bạch, nạp tiền tự động, báo cáo từng đơn.`,
+    openGraph: { siteName: s.appName, type: 'website', locale: 'vi_VN', images: img.banner ? ['/api/files/' + img.banner] : undefined },
+    icons: { icon: img.favicon ? '/api/files/' + img.favicon : '/favicon.svg' } };
 }
 
 export default async function Layout({ children }: { children: ReactNode }) {
@@ -37,9 +44,11 @@ export default async function Layout({ children }: { children: ReactNode }) {
         {s.email && <p>Email: <a href={'mailto:' + s.email}>{s.email}</a></p>}
         {s.zalo && <p><a href={s.zalo} rel="noopener">Zalo</a></p>}
         {s.facebook && <p><a href={s.facebook} rel="noopener">Facebook</a></p>}
+        {s.telegram && <p><a href={s.telegram} rel="noopener">Telegram</a></p>}
         {s.address && <p>{s.address}</p>}
         <p className="footer-links"><Link href="/dieu-khoan">Điều khoản sử dụng</Link><Link href="/chinh-sach-bao-mat">Chính sách bảo mật</Link></p>
       </div></footer>
+      <ContactDock site={s} />
     </body></html>
   );
 }

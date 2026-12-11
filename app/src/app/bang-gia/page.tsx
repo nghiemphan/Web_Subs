@@ -38,7 +38,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<P
       </nav>
       <div className="scroll"><table className="stack"><thead><tr><th>Dịch vụ</th><th>Nền tảng</th><th>Giá{off ? ` (cấp ${tier!.name})` : ''}</th><th></th></tr></thead><tbody>
         {shown.map(s => <tr key={s.id}>
-          <td><strong>{s.name}</strong><div className="muted">{s.description}</div></td>
+          <td><strong><Link href={'/dich-vu/' + s.slug}>{s.name}</Link></strong><div className="muted">{s.description}</div></td>
           <td>{s.platformName}</td>
           <td>{priceLabel(s, off)}</td>
           <td><Link className="btn small" href={'/dat-don?dv=' + s.slug}>Đặt</Link></td>

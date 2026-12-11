@@ -24,6 +24,8 @@ export default async function Settings() {
           <Field name="email" label="Email" type="email" defaultValue={site.email} />
           <Field name="zalo" label="Liên kết Zalo" defaultValue={site.zalo} />
           <Field name="facebook" label="Liên kết Facebook" defaultValue={site.facebook} />
+          <Field name="messenger" label="Liên kết Messenger (nút chat nổi)" defaultValue={site.messenger} placeholder="https://m.me/tentrang" />
+          <Field name="telegram" label="Liên kết Telegram (nút chat nổi)" defaultValue={site.telegram} placeholder="https://t.me/tenkenh" />
           <Field name="address" label="Địa chỉ" defaultValue={site.address} />
         </ActionForm>
         <Preview formId="site-form" initial={{ appName: site.appName, slogan: site.slogan, color: site.color, hours: site.hours, logo: images.logo && '/api/files/' + images.logo }} />

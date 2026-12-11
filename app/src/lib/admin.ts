@@ -141,8 +141,8 @@ export async function savePayment(who: Session, p: PaymentInput, password: strin
     await sendMail(a.email, 'Tài khoản nhận tiền vừa đổi', `${who.email} đã đổi sang ${bank} ${number} (${name}), nạp tối thiểu ${money(p.minTopup)}. Nếu không phải bạn, hãy kiểm tra ngay.`).catch(console.error);
 }
 
-export type Site = { appName: string; slogan: string; color: string; phone: string; email: string; zalo: string; facebook: string; address: string; hours: string };
-export const DEFAULT_SITE: Site = { appName: 'LanTỏa', slogan: 'Dịch vụ mạng xã hội giá rẻ', color: '', phone: '', email: '', zalo: '', facebook: '', address: '', hours: '' };
+export type Site = { appName: string; slogan: string; color: string; phone: string; email: string; zalo: string; facebook: string; messenger: string; telegram: string; address: string; hours: string };
+export const DEFAULT_SITE: Site = { appName: 'LanTỏa', slogan: 'Dịch vụ mạng xã hội giá rẻ', color: '', phone: '', email: '', zalo: '', facebook: '', messenger: '', telegram: '', address: '', hours: '' };
 export async function getSite(): Promise<Site> {
   const [row] = await query<{ value: Site }>(`select value from site_settings where key='site'`);
   return { ...DEFAULT_SITE, ...row?.value };
@@ -152,7 +152,7 @@ export async function saveSite(who: Session, input: Site) {
   const site = Object.fromEntries(Object.keys(DEFAULT_SITE).map(k => [k, String(input[k as keyof Site] ?? '').trim().slice(0, 200)])) as Site;
   if (!site.appName) throw new UserError('Nhập tên ứng dụng.');
   if (site.color && !/^#[0-9a-fA-F]{6}$/.test(site.color)) throw new UserError('Màu phải có dạng #rrggbb.');
-  for (const url of [site.zalo, site.facebook]) if (url && !/^https:\/\/\S+$/.test(url)) throw new UserError('Liên kết phải bắt đầu bằng https://');
+  for (const url of [site.zalo, site.facebook, site.messenger, site.telegram]) if (url && !/^https:\/\/\S+$/.test(url)) throw new UserError('Liên kết phải bắt đầu bằng https://');
   await transaction(async q => {
     const [before] = await q(`select value from site_settings where key='site' for update`);
     await q(`insert into site_settings(key,value,updated_by) values ('site',$1,$2) on conflict (key) do update set value=$1, updated_by=$2, updated_at=now()`, [JSON.stringify(site), who.id]);
