@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <Link className="btn ghost small" href="/admin/dich-vu">Dịch vụ và giá</Link>
         <Link className="btn ghost small" href="/admin/nguoi-dung">Người dùng</Link>
         <Link className="btn ghost small" href="/admin/giao-dich">Giao dịch chờ</Link>
+        <Link className="btn ghost small" href="/admin/bao-cao">Báo cáo</Link>
         <Link className="btn ghost small" href="/admin/cai-dat">Cài đặt</Link>
         <Link className="btn ghost small" href="/admin/nhat-ky">Nhật ký</Link>
       </>}
