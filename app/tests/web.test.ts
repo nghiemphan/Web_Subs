@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { POST } from '@/app/api/webhooks/sepay/route';
-import { proxy } from '@/proxy';
+import { csp, proxy } from '@/proxy';
 import { turnstile } from '@/lib/turnstile';
 import { close } from '@/lib/db';
 import { closeRedis } from '@/lib/redis';
@@ -45,4 +45,20 @@ describe('Turnstile', () => {
     vi.stubEnv('TURNSTILE_SECRET_KEY', ''); vi.stubEnv('NODE_ENV', 'production');
     await expect(turnstile('', 'ip')).rejects.toThrow('chưa được cấu hình');
   });
+});
+
+describe('CSP theo nonce', () => {
+  const run = (path: string) => proxy(new NextRequest('http://x' + path));
+  it('trang HTML có nonce mới mỗi lần, không còn unsafe-inline cho script', () => {
+    const a = run('/').headers.get('content-security-policy')!, b = run('/').headers.get('content-security-policy')!;
+    const nonce = (s: string) => s.match(/'nonce-([^']+)'/)?.[1];
+    expect(nonce(a)).toMatch(/^[A-Za-z0-9+/=]{24}$/);
+    expect(nonce(a)).not.toBe(nonce(b));
+    const script = a.split('; ').find(d => d.startsWith('script-src'))!;
+    expect(script).not.toContain('unsafe-inline');
+    expect(script).toContain("'strict-dynamic'");
+    expect(a).toContain("frame-ancestors 'none'");
+  });
+  it('bản chạy thật không có unsafe-eval', () => { expect(csp('n', false)).not.toContain('unsafe-eval'); });
+  it('API không bị gắn CSP trang', () => { expect(run('/api/v1/balance').headers.get('content-security-policy')).toBeNull(); });
 });
