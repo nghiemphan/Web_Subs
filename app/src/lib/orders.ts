@@ -4,6 +4,7 @@ import { quote } from './pricing';
 import { post } from './wallet';
 import { SERVICE_COLUMNS, type Service } from './catalog';
 import { requireRole, type Session } from './auth';
+import { storeFile } from './files';
 
 export type Status = 'pending' | 'confirmed' | 'running' | 'completed' | 'cancelled' | 'partially_refunded';
 export const STATUS_LABEL: Record<Status, string> = { pending: 'Chờ xác nhận', confirmed: 'Đã duyệt kế hoạch', running: 'Đang chạy', completed: 'Hoàn thành', cancelled: 'Đã hủy', partially_refunded: 'Đã dừng, hoàn một phần' };
@@ -77,7 +78,41 @@ export async function getOrder(who: Session, id: string) {
   if (!o || !canSee(who, o.userId)) throw notFound();
   const events = await query<{ toStatus: Status; refundAmount: number; note: string; createdAt: Date }>(
     'select to_status "toStatus", refund_amount "refundAmount", note, created_at "createdAt" from order_events where order_id=$1 order by created_at', [id]);
-  return { ...o, events };
+  const files = await query<OrderFile>(`select f.file_key "fileId", f.name, f.note, f.created_at "createdAt", x.size from order_files f join files x on x.id=f.file_key::uuid
+    where f.order_id=$1 and f.deleted_at is null order by f.created_at`, [id]);
+  return { ...o, events, files };
+}
+export type OrderFile = { fileId: string; name: string; note: string; createdAt: Date; size: number };
+
+// Nhân viên đính kèm báo cáo cho đơn; khách chỉ xem và tải.
+export async function addOrderFile(who: Session, id: string, file: { name: string; data: Buffer; mime: string }, note = '') {
+  requireRole(who, 'staff');
+  return transaction(async q => {
+    const o = await lock(q, who, id);
+    const fileId = await storeFile(q, { ...file, uploadedBy: who.id });
+    await q('insert into order_files(order_id,file_key,uploaded_by,name,note) values ($1,$2,$3,$4,$5)', [o.id, fileId, who.id, file.name, note.trim().slice(0, 300)]);
+    await q(`insert into audit_logs(actor_id,action,target,after) values ($1,'order.file',$2,$3)`, [who.id, o.code, { file: file.name, fileId }]);
+    return fileId;
+  });
+}
+export async function removeOrderFile(who: Session, id: string, fileId: string) {
+  requireRole(who, 'staff');
+  await transaction(async q => {
+    const o = await lock(q, who, id);
+    const rows = await q('update order_files set deleted_at=now() where order_id=$1 and file_key=$2 and deleted_at is null returning id', [o.id, fileId]);
+    if (!rows.length) throw new UserError('Không tìm thấy tệp.', 404);
+    await q(`insert into audit_logs(actor_id,action,target,before) values ($1,'order.file.remove',$2,$3)`, [who.id, o.code, { fileId }]);
+  });
+}
+// Tệp công khai (ảnh giao diện) ai cũng tải được; tệp của đơn chỉ chủ đơn và nhân viên.
+export async function readFile(who: Session | null, fileId: string) {
+  if (!UUID.test(fileId)) return null;
+  const [f] = await query<{ name: string; mime: string; data: Buffer; public: boolean; sha256: string }>('select name, mime, data, public, sha256 from files where id=$1', [fileId]);
+  if (!f) return null;
+  if (f.public) return f;
+  if (!who) return null;
+  const owners = await query<{ userId: string }>(`select o.user_id "userId" from order_files x join orders o on o.id=x.order_id where x.file_key=$1 and x.deleted_at is null`, [fileId]);
+  return owners.some(o => canSee(who, o.userId)) ? f : null;
 }
 
 async function lock(q: Tx, who: Session, id: string) {

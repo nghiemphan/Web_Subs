@@ -11,6 +11,8 @@ const csp = [
 export default {
   poweredByHeader: false,
   serverExternalPackages: ['pg', 'ioredis'],
+  // Báo cáo đơn và ảnh giao diện tối đa 5 MB.
+  experimental: { serverActions: { bodySizeLimit: '6mb' } },
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'Content-Security-Policy', value: csp },

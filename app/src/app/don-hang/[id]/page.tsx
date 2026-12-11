@@ -1,22 +1,41 @@
 import { notFound } from 'next/navigation';
-import { ActionForm } from '@/components/ActionForm';
+import { ActionForm, Field } from '@/components/ActionForm';
 import { Page } from '@/components/Page';
 import { UserError } from '@/lib/errors';
 import { getOrder, STATUS_LABEL } from '@/lib/orders';
 import { money } from '@/lib/pricing';
 import { requireUser } from '@/lib/web';
 import { cancelOrder } from '../../actions';
+import { deleteOrderFile, uploadOrderFile } from '../../admin/actions';
+
+const time = (d: Date) => d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+const size = (n: number) => n < 1024 * 1024 ? Math.ceil(n / 1024) + ' KB' : (n / 1024 / 1024).toFixed(1) + ' MB';
 
 export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const o = await getOrder(user, (await params).id).catch(e => { if (e instanceof UserError) notFound(); throw e; });
+  const staff = user.role !== 'customer' && user.totpEnabled;
   return <Page title={o.code}>
     <p><span className="badge">{STATUS_LABEL[o.status]}</span></p>
     <p>{o.serviceName}</p>
     <p>Ngân sách {money(o.budget)}, phí {money(o.fee)}, tổng <strong>{money(o.total)}</strong></p>
     <p className="muted">{o.targetUrl}</p>
     <h2 style={{ marginTop: 24 }}>Tiến độ</h2>
-    <ul style={{ listStyle: 'none' }}>{o.events.map((e, i) => <li key={i}>{e.createdAt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}: {STATUS_LABEL[e.toStatus]}{e.refundAmount > 0 && `, hoàn ${money(e.refundAmount)}`}</li>)}</ul>
+    <ul style={{ listStyle: 'none' }}>{o.events.map((e, i) => <li key={i}>{time(e.createdAt)}: {STATUS_LABEL[e.toStatus]}{e.refundAmount > 0 && `, hoàn ${money(e.refundAmount)}`}</li>)}</ul>
+
+    <h2 style={{ marginTop: 24 }}>Báo cáo</h2>
+    {!o.files.length && <p className="muted">Chưa có báo cáo.</p>}
+    <ul style={{ listStyle: 'none' }}>{o.files.map(f => <li key={f.fileId} className="row" style={{ alignItems: 'center' }}>
+      <a href={'/api/files/' + f.fileId}>{f.name}</a><span className="muted">{size(f.size)}, {time(f.createdAt)}{f.note && ` — ${f.note}`}</span>
+      {staff && <ActionForm action={deleteOrderFile} submit="Gỡ" className=""><input type="hidden" name="id" value={o.id} /><input type="hidden" name="fileId" value={f.fileId} /></ActionForm>}
+    </li>)}</ul>
+    {staff && <ActionForm action={uploadOrderFile} submit="Đính kèm báo cáo" className="panel narrow">
+      <input type="hidden" name="id" value={o.id} />
+      <label htmlFor="file">Tệp (PDF, ảnh, Excel, Word, CSV; tối đa 5 MB)</label>
+      <input id="file" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.docx,.csv" />
+      <Field name="note" label="Ghi chú cho khách (không bắt buộc)" maxLength={300} />
+    </ActionForm>}
+
     {o.status === 'pending' && o.userId === user.id && <ActionForm action={cancelOrder} submit="Hủy đơn và hoàn tiền" className="narrow"><input type="hidden" name="id" value={o.id} /></ActionForm>}
   </Page>;
 }
