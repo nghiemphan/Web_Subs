@@ -145,3 +145,10 @@ table.num td:not(:first-child),table.num th:not(:first-child){text-align:right;f
 .prose li{margin:6px 0}
 .footer-links{display:flex;gap:16px;margin-top:8px}
 .footer-links a{color:inherit}
+
+/* Đổi trạng thái đơn */
+.order h3 .pick { width: 18px; height: 18px; margin: 0 8px 0 0; vertical-align: middle; }
+.bulk { margin-bottom: 16px; }
+.status-controls { display: grid; gap: 12px; max-width: 560px; }
+.status-controls details { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+.order .row input[name="note"] { min-width: 220px; }

@@ -12,6 +12,7 @@ import { requireUser } from '@/lib/web';
 import { cancelOrder } from '../../actions';
 import { deleteOrderFile, uploadOrderFile } from '../../admin/actions';
 import { StaffPanel } from './StaffPanel';
+import { StatusControls } from '@/components/StatusControls';
 
 const time = (d: Date) => d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 const size = (n: number) => n < 1024 * 1024 ? Math.ceil(n / 1024) + ' KB' : (n / 1024 / 1024).toFixed(1) + ' MB';
@@ -27,7 +28,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
     <p>Ngân sách {money(o.budget)}, phí {money(o.fee)}, tổng <strong>{money(o.total)}</strong></p>
     <p className="muted">{o.targetUrl}</p>
     <h2 style={{ marginTop: 24 }}>Tiến độ</h2>
-    <ul style={{ listStyle: 'none' }}>{o.events.map((e, i) => <li key={i}>{time(e.createdAt)}: {STATUS_LABEL[e.toStatus]}{e.refundAmount > 0 && `, hoàn ${money(e.refundAmount)}`}</li>)}</ul>
+    <ul style={{ listStyle: 'none' }}>{o.events.map((e, i) => <li key={i} style={{ marginBottom: 6 }}>{time(e.createdAt)}: <strong>{STATUS_LABEL[e.toStatus]}</strong>{e.refundAmount > 0 && `, hoàn ${money(e.refundAmount)}`}{e.note && <div className="muted" style={{ whiteSpace: 'pre-wrap' }}>{e.note}</div>}</li>)}</ul>
+    {staff && <><h2 id="doi-trang-thai" style={{ marginTop: 24 }}>Đổi trạng thái</h2><StatusControls user={user} id={o.id} status={o.status} total={o.total} /></>}
 
     <h2 style={{ marginTop: 24 }}>Báo cáo</h2>
     {!o.files.length && <p className="muted">Chưa có báo cáo.</p>}

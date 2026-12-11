@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import * as admin from '@/lib/admin';
-import { addNote, addOrderFile, assignOrder, cancelOrder, partialRefund, removeOrderFile, setStatus, type Status } from '@/lib/orders';
+import { addNote, addOrderFile, advanceMany, assignOrder, cancelOrder, overrideStatus, partialRefund, removeOrderFile, setStatus, type Status } from '@/lib/orders';
 import { run, text, type FormState } from '@/lib/form';
 import { requireUser } from '@/lib/web';
 import type { Session } from '@/lib/auth';
@@ -15,10 +15,11 @@ const num = (f: FormData, k: string) => text(f, k).trim() === '' ? NaN : Number(
 
 export async function orderAction(_: FormState, f: FormData) {
   return act(async who => {
-    const id = text(f, 'id'), op = text(f, 'op');
-    if (op === 'cancel') await cancelOrder(who, id);
-    else if (op === 'refund') await partialRefund(who, id, num(f, 'amount'), text(f, 'note'));
-    else await setStatus(who, id, op as Status);
+    const id = text(f, 'id'), op = text(f, 'op'), note = text(f, 'note');
+    if (op === 'cancel') await cancelOrder(who, id, note);
+    else if (op === 'refund') await partialRefund(who, id, num(f, 'amount'), note);
+    else if (op === 'override') await overrideStatus(who, id, text(f, 'to') as Status, note);
+    else await setStatus(who, id, op as Status, note);
     return 'Đã cập nhật đơn.';
   });
 }
@@ -78,4 +79,10 @@ export async function uploadImage(_: FormState, f: FormData) {
 }
 export async function removeImage(_: FormState, f: FormData) {
   return act(async who => { await admin.removeImage(who, text(f, 'kind') as admin.ImageKind); return 'Đã gỡ ảnh.'; });
+}
+export async function advanceSelected(_: FormState, f: FormData) {
+  return act(async who => {
+    const { done, failed } = await advanceMany(who, f.getAll('ids').map(String), text(f, 'note'));
+    return [done.length ? `Đã chuyển ${done.length} đơn: ${done.join(', ')}.` : '', failed.length ? `Không chuyển được ${failed.length} đơn: ${failed.map(x => `${x.code} (${x.reason})`).join('; ')}.` : ''].filter(Boolean).join(' ');
+  });
 }

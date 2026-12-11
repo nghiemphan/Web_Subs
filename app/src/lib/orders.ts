@@ -34,8 +34,10 @@ export async function notifyCustomer(orderId: string, subject: string, body: str
     await sendMail(o.email, `${o.code}: ${subject}`, `${body}\n\nXem chi tiết: ${appUrl('/don-hang/' + orderId)}`);
   } catch (e) { console.error('notify', e); }
 }
-const notifyStatus = (orderId: string, to: Status, refund = 0) =>
-  notifyCustomer(orderId, STATUS_LABEL[to], STATUS_MAIL[to]! + (refund ? ` Số tiền hoàn: ${money(refund)}.` : ''));
+const notifyStatus = (orderId: string, to: Status, refund = 0, note = '') =>
+  notifyCustomer(orderId, STATUS_LABEL[to], STATUS_MAIL[to]! + (refund ? ` Số tiền hoàn: ${money(refund)}.` : '') + (note ? `\n\nGhi chú: ${note}` : ''));
+// Ghi chú kèm khi đổi trạng thái: khách thấy trong tiến độ đơn và trong thư báo.
+const cleanNote = (note = '') => note.trim().slice(0, 500);
 
 export async function createOrder(userId: string, input: { service: string; amount: number; targetUrl: string; note: string; idempotencyKey: string }): Promise<Order> {
   if (!UUID.test(input.idempotencyKey)) throw new UserError('Yêu cầu không hợp lệ, hãy tải lại trang.');
@@ -161,25 +163,64 @@ async function move(q: Tx, who: Session, o: Order, to: Status, refund = 0, note 
   if (who.id !== o.userId) await q(`insert into audit_logs(actor_id,action,target,before,after) values ($1,'order.status',$2,$3,$4)`, [who.id, o.code, { status: o.status }, { status: to, refund }]);
 }
 
-export async function cancelOrder(who: Session, id: string) {
-  await transaction(async q => {
+export async function cancelOrder(who: Session, id: string, note = '') {
+  const text = cleanNote(note);
+  const total = await transaction(async q => {
     const o = await lock(q, who, id);
     const allowed = who.role === 'customer' ? ['pending'] : ['pending', 'confirmed'];
     if (!allowed.includes(o.status)) throw new UserError('Đơn ở trạng thái này không hủy được. Hãy liên hệ hỗ trợ.');
-    await move(q, who, o, 'cancelled', o.total);
+    await move(q, who, o, 'cancelled', o.total, text);
+    return o.total;
   });
-  await notifyStatus(id, 'cancelled', (await query<{ total: number }>('select total from orders where id=$1', [id]))[0].total);
+  await notifyStatus(id, 'cancelled', total, text);
 }
-const NEXT: Partial<Record<Status, Status>> = { pending: 'confirmed', confirmed: 'running', running: 'completed' };
-export async function setStatus(who: Session, id: string, to: Status) {
+export const NEXT: Partial<Record<Status, Status>> = { pending: 'confirmed', confirmed: 'running', running: 'completed' };
+export async function setStatus(who: Session, id: string, to: Status, note = '') {
   requireRole(who, 'staff');
+  const text = cleanNote(note);
   await transaction(async q => {
     const o = await lock(q, who, id);
     if (NEXT[o.status] !== to) throw new UserError('Không thể chuyển trạng thái như vậy.');
-    await move(q, who, o, to);
+    await move(q, who, o, to, 0, text);
     return to === 'completed' ? upgradeLevel(q, o.userId) : null;
   }).then(announceUpgrade);
-  await notifyStatus(id, to);
+  await notifyStatus(id, to, 0, text);
+}
+
+// Chuyển nhiều đơn sang bước kế tiếp của từng đơn. Mỗi đơn một giao dịch riêng: đơn lỗi không chặn đơn khác.
+export async function advanceMany(who: Session, ids: string[], note = '') {
+  requireRole(who, 'staff');
+  const list = [...new Set(ids)].slice(0, 100);
+  if (!list.length) throw new UserError('Chọn ít nhất một đơn.');
+  const done: string[] = [], failed: { code: string; reason: string }[] = [];
+  for (const id of list) {
+    const [o] = UUID.test(id) ? await query<{ code: string; status: Status }>('select code, status from orders where id=$1', [id]) : [];
+    if (!o) { failed.push({ code: id.slice(0, 12), reason: 'không tìm thấy' }); continue; }
+    const to = NEXT[o.status];
+    if (!to) { failed.push({ code: o.code, reason: 'không có bước tiếp theo' }); continue; }
+    try { await setStatus(who, id, to, note); done.push(o.code); }
+    catch (e) { if (!(e instanceof UserError)) throw e; failed.push({ code: o.code, reason: e.message }); }
+  }
+  return { done, failed };
+}
+
+// Quản trị đặt trạng thái bất kỳ (kể cả lùi bước), bắt buộc ghi lý do. Không đụng tới tiền:
+// đơn đã hủy hoặc đã hoàn một phần không đổi được, và muốn hủy hay hoàn tiền phải dùng nút riêng.
+export const OVERRIDE_STATUSES: Status[] = ['pending', 'confirmed', 'running', 'completed'];
+export async function overrideStatus(who: Session, id: string, to: Status, reason: string) {
+  requireRole(who, 'admin');
+  const text = cleanNote(reason);
+  if (text.length < 5) throw new UserError('Ghi lý do đổi trạng thái (ít nhất 5 ký tự).');
+  if (!OVERRIDE_STATUSES.includes(to)) throw new UserError('Muốn hủy hoặc hoàn tiền, dùng nút Hủy hoặc Hoàn một phần.');
+  await transaction(async q => {
+    const o = await lock(q, who, id);
+    if (!OVERRIDE_STATUSES.includes(o.status)) throw new UserError('Đơn đã hủy hoặc đã hoàn tiền nên không đổi trạng thái được.');
+    if (o.status === to) throw new UserError('Đơn đang ở trạng thái này rồi.');
+    await move(q, who, o, to, 0, text);
+    await q(`insert into audit_logs(actor_id,action,target,before,after) values ($1,'order.status.override',$2,$3,$4)`, [who.id, o.code, { status: o.status }, { status: to, reason: text }]);
+    return to === 'completed' ? upgradeLevel(q, o.userId) : null;
+  }).then(announceUpgrade);
+  await notifyStatus(id, to, 0, text);
 }
 export async function partialRefund(who: Session, id: string, amount: number, note: string) {
   requireRole(who, 'admin');
@@ -187,10 +228,10 @@ export async function partialRefund(who: Session, id: string, amount: number, no
     const o = await lock(q, who, id);
     if (o.status !== 'running') throw new UserError('Chỉ hoàn một phần khi đơn đang chạy.');
     if (!Number.isInteger(amount) || amount < 1 || amount > o.total) throw new UserError('Số tiền hoàn không hợp lệ.');
-    await move(q, who, o, 'partially_refunded', amount, note.slice(0, 500));
+    await move(q, who, o, 'partially_refunded', amount, cleanNote(note));
     return upgradeLevel(q, o.userId);
   }).then(announceUpgrade);
-  await notifyStatus(id, 'partially_refunded', amount);
+  await notifyStatus(id, 'partially_refunded', amount, cleanNote(note));
 }
 
 // ---- Giao việc và ghi chú nội bộ (F12) ----
