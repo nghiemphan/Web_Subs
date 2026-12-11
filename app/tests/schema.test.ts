@@ -8,7 +8,7 @@ const user = async () => (await query<{ id: string }>(`insert into users(email) 
 describe('cơ sở dữ liệu', () => {
   it('có đủ các bảng của thiết kế', async () => {
     const rows = await query<{ t: string }>(`select table_name t from information_schema.tables where table_schema='public' and table_name <> 'schema_migrations'`);
-    expect(rows.map(r => r.t).sort()).toEqual(['audit_logs','bank_transactions','files','ledger_entries','levels','oauth_accounts','order_events','order_files','order_notes','orders','payment_accounts','platforms','services','site_settings','ticket_messages','tickets','topups','users','wallets']);
+    expect(rows.map(r => r.t).sort()).toEqual(['api_keys','audit_logs','bank_transactions','files','ledger_entries','levels','oauth_accounts','order_events','order_files','order_notes','orders','payment_accounts','platforms','services','site_settings','ticket_messages','tickets','topups','users','wallets']);
   });
   it('chạy migrate lần hai không làm gì', async () => {
     expect(await migrate(process.env.DATABASE_URL!)).toEqual([]);

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ActionForm, Field } from '@/components/ActionForm';
 import { Page } from '@/components/Page';
 import { requireUser } from '@/lib/web';
@@ -11,7 +12,7 @@ export default async function Account() {
   const progress = await levelProgress(user.id);
   return <Page title="Tài khoản">
     <p>{user.name}, {user.email}</p>
-    {user.role === 'customer' && <p style={{ marginBottom: 20 }}>Cấp bậc: <strong>{progress.level}</strong>{progress.discount > 0 && ` (giảm ${progress.discount}% phí)`}. Tổng chi: {money(progress.spent)}. <span className="muted">{progressText(progress)}</span></p>}
+    {user.role === 'customer' && <p style={{ marginBottom: 20 }}>Cấp bậc: <strong>{progress.level}</strong>{progress.discount > 0 && ` (giảm ${progress.discount}% phí)`}. Tổng chi: {money(progress.spent)}. <span className="muted">{progressText(progress)}</span> <Link href="/tai-khoan/api">API cho đại lý</Link></p>}
     <div className="two">
       <ActionForm action={changePassword} submit="Đổi mật khẩu">
         <Field name="current" label="Mật khẩu hiện tại" type="password" autoComplete="current-password" required />

@@ -106,3 +106,21 @@ export async function deleteAccount(_: FormState, f: FormData) {
     redirect('/?da-xoa=1');
   });
 }
+export async function createApiKey(_: FormState, f: FormData) {
+  const user = await requireUser();
+  return run(async () => {
+    const { createKey } = await import('@/lib/api');
+    const key = await createKey(user.id, text(f, 'name'));
+    revalidatePath('/tai-khoan/api');
+    return { ok: 'Đã tạo khóa. Chép ngay: khóa chỉ hiện một lần.', data: { 'Khóa': key } };
+  });
+}
+export async function revokeApiKey(_: FormState, f: FormData) {
+  const user = await requireUser();
+  return run(async () => {
+    const { revokeKey } = await import('@/lib/api');
+    await revokeKey(user.id, text(f, 'id'));
+    revalidatePath('/tai-khoan/api');
+    return { ok: 'Đã thu hồi.' };
+  });
+}
