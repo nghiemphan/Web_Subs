@@ -15,7 +15,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "set-payment": "node --env-file-if-exists=.env scripts/set-payment-account.mjs",
-    "worker": "node --env-file-if-exists=.env scripts/worker.mjs"
+    "worker": "node --env-file-if-exists=.env scripts/worker.mjs",
+    "load-test": "node scripts/load-test.mjs"
   },
   "dependencies": {
     "ioredis": "^5.11.1",

@@ -33,6 +33,16 @@ npm run build
 npm run typecheck
 ```
 
+## Thử tải (T17)
+
+```
+npm run load-test -- --url https://<staging> --seconds 60 --concurrency 50
+```
+
+Thêm `--session <cookie phiên>` để thử cả trang cần đăng nhập, `--origin <ORIGIN_SECRET>` nếu máy chủ đã khóa đường vòng. Lệnh báo ĐẠT khi p95 dưới 500 ms và lỗi dưới 1%. Chỉ chạy vào staging của bạn.
+
+Kết quả lần đầu (máy thử 4 nhân, bản build thật, Postgres và Redis cùng máy, 30 luồng, 20 giây): 3.634 yêu cầu, khoảng 180 yêu cầu/giây, p50 164 ms, p95 252 ms, không lỗi. Đặt đơn đồng thời đã có test riêng (100 lệnh cùng lúc không sai số dư). Cần chạy lại trên staging Render vì cấu hình máy khác.
+
 ## Đưa lên mạng thử (Render)
 
 1. Tạo kho GitHub từ **nội dung thư mục `app`** (`render.yaml` phải nằm ở gốc kho). Không đẩy tệp `.env`.
