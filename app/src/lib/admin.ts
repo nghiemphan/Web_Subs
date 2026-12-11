@@ -5,16 +5,19 @@ import { confirmIdentity, logoutAll, requireRole, type Session } from './auth';
 import { sendMail } from './mail';
 import { money } from './pricing';
 import { clearCatalogCache, SERVICE_COLUMNS, type Service } from './catalog';
-import type { Order, Status } from './orders';
+import { filterSql, type Order, type OrderFilter, type Status } from './orders';
 
 const audit = (q: Tx, who: Session, action: string, target: string, before: unknown, after: unknown) =>
   q('insert into audit_logs(actor_id,action,target,before,after) values ($1,$2,$3,$4,$5)', [who.id, action, target, JSON.stringify(before ?? null), JSON.stringify(after ?? null)]);
 const offset = (page: number) => (Math.max(1, Math.floor(page) || 1) - 1) * 30;
 
-export async function allOrders(who: Session, status?: string, page = 1) {
+export async function allOrders(who: Session, filter: OrderFilter = {}, page = 1) {
   requireRole(who, 'staff');
+  const params: unknown[] = [];
+  const where = filterSql(filter, params, true);
+  params.push(offset(page));
   return query<Order & { email: string }>(`select o.id, o.code, o.status, o.total, o.target_url "targetUrl", o.created_at "createdAt", o.price_snapshot->>'name' "serviceName", u.email
-    from orders o join users u on u.id=o.user_id where $1::text is null or o.status=$1 order by o.created_at desc limit 30 offset $2`, [status || null, offset(page)]);
+    from orders o join users u on u.id=o.user_id ${where.length ? 'where ' + where.join(' and ') : ''} order by o.created_at desc limit 30 offset $${params.length}`, params);
 }
 export type { Status };
 

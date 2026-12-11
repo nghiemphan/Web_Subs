@@ -3,19 +3,22 @@ import { ActionForm, Field } from '@/components/ActionForm';
 import { Page } from '@/components/Page';
 import { allOrders } from '@/lib/admin';
 import { requirePage } from '@/lib/guard';
-import { STATUS_LABEL, type Status } from '@/lib/orders';
+import { parseFilter, STATUS_LABEL, type Status } from '@/lib/orders';
+import { filterQuery, OrderFilterForm } from '@/components/OrderFilterForm';
 import { money } from '@/lib/pricing';
 import { orderAction } from './actions';
 
 const NEXT: Partial<Record<Status, [Status, string]>> = { pending: ['confirmed', 'Duyệt kế hoạch'], confirmed: ['running', 'Bắt đầu chạy'], running: ['completed', 'Hoàn thành'] };
 
-export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ tt?: string; trang?: string }> }) {
+type Params = { trang?: string; q?: string; tt?: string; tu?: string; den?: string };
+export default async function AdminOrders({ searchParams }: { searchParams: Promise<Params> }) {
   const user = await requirePage('staff');
-  const { tt, trang } = await searchParams;
-  const page = Number(trang) || 1;
-  const orders = await allOrders(user, tt && tt in STATUS_LABEL ? tt : undefined, page);
+  const params = await searchParams;
+  const page = Number(params.trang) || 1;
+  const filter = parseFilter(params);
+  const orders = await allOrders(user, filter, page);
   return <Page title="Đơn hàng">
-    <p className="row"><Link href="/admin">Tất cả</Link>{Object.entries(STATUS_LABEL).map(([k, v]) => <Link key={k} href={'/admin?tt=' + k}>{v}</Link>)}</p>
+    <OrderFilterForm action="/admin" filter={filter} placeholder="Mã đơn, email khách hoặc đường dẫn" />
     {!orders.length && <p>Không có đơn.</p>}
     {orders.map(o => {
       const next = NEXT[o.status];
@@ -32,6 +35,9 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
           </ActionForm></details>}
       </article>;
     })}
-    {orders.length === 30 && <Link href={`/admin?trang=${page + 1}${tt ? '&tt=' + tt : ''}`}>Trang sau</Link>}
+    <p className="row">
+      {page > 1 && <Link href={'/admin' + filterQuery(filter, page - 1)}>Trang trước</Link>}
+      {orders.length === 30 && <Link href={'/admin' + filterQuery(filter, page + 1)}>Trang sau</Link>}
+    </p>
   </Page>;
 }

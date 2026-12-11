@@ -35,8 +35,39 @@ export async function createOrder(userId: string, input: { service: string; amou
   });
 }
 
-export const listOrders = (userId: string, page = 1) =>
-  query<Order>(`select ${COLUMNS} from orders where user_id=$1 order by created_at desc limit 20 offset $2`, [userId, (Math.max(1, Math.floor(page) || 1) - 1) * 20]);
+// Bộ lọc dùng chung cho danh sách đơn của khách và của quản trị. Ngày tính theo giờ Việt Nam.
+export type OrderFilter = { status?: Status; q?: string; from?: string; to?: string };
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export function parseFilter(p: Record<string, string | undefined>): OrderFilter {
+  const f: OrderFilter = {};
+  if (p.tt && p.tt in STATUS_LABEL) f.status = p.tt as Status;
+  const q = p.q?.trim().slice(0, 100);
+  if (q) f.q = q;
+  if (p.tu && DAY.test(p.tu) && !isNaN(Date.parse(p.tu))) f.from = p.tu;
+  if (p.den && DAY.test(p.den) && !isNaN(Date.parse(p.den))) f.to = p.den;
+  return f;
+}
+// Trả về điều kiện SQL cho bảng orders có bí danh o; params được nối thêm vào mảng truyền vào.
+export function filterSql(f: OrderFilter, params: unknown[], searchEmail = false) {
+  const where: string[] = [];
+  const add = (v: unknown) => { params.push(v); return '$' + params.length; };
+  if (f.status) where.push('o.status=' + add(f.status));
+  if (f.q) {
+    const like = add('%' + f.q.replace(/[\\%_]/g, m => '\\' + m) + '%');
+    where.push(searchEmail ? `(o.code ilike ${like} or u.email ilike ${like} or o.target_url ilike ${like})` : `(o.code ilike ${like} or o.target_url ilike ${like} or o.price_snapshot->>'name' ilike ${like})`);
+  }
+  if (f.from) where.push(`o.created_at >= (${add(f.from)}::date)::timestamp at time zone 'Asia/Ho_Chi_Minh'`);
+  if (f.to) where.push(`o.created_at < (${add(f.to)}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh'`);
+  return where;
+}
+const O_COLUMNS = COLUMNS.split(', ').map(c => 'o.' + c).join(', ');
+export const PAGE_SIZE = 20;
+export function listOrders(userId: string, filter: OrderFilter = {}, page = 1) {
+  const params: unknown[] = [userId];
+  const where = ['o.user_id=$1', ...filterSql(filter, params)];
+  params.push((Math.max(1, Math.floor(page) || 1) - 1) * PAGE_SIZE);
+  return query<Order>(`select ${O_COLUMNS} from orders o where ${where.join(' and ')} order by o.created_at desc limit ${PAGE_SIZE} offset $${params.length}`, params);
+}
 
 // Khách chỉ thấy đơn của mình; nhân viên đã bật 2 lớp thấy mọi đơn.
 const canSee = (who: Session, ownerId: string) => ownerId === who.id || (who.role !== 'customer' && who.totpEnabled);
