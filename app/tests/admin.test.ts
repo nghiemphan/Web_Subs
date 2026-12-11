@@ -85,7 +85,7 @@ describe('cài đặt', () => {
   });
   it('tên, màu, liên hệ lưu được; màu và đường dẫn lạ bị từ chối', async () => {
     const a = await makeUser(0, 'admin');
-    const site = { appName: 'Tên Mới', slogan: 'Câu mới', color: '#0055aa', phone: '0900000000', email: 'a@b.vn', zalo: 'https://zalo.me/x', facebook: '', address: '' };
+    const site = { appName: 'Tên Mới', slogan: 'Câu mới', color: '#0055aa', phone: '0900000000', email: 'a@b.vn', zalo: 'https://zalo.me/x', facebook: '', address: '', hours: '8:00–21:00, thứ 2 đến thứ 7' };
     await admin.saveSite(a, site);
     expect(await admin.getSite()).toEqual(site);
     await expect(admin.saveSite(a, { ...site, color: 'red;}' })).rejects.toThrow('Màu');

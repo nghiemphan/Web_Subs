@@ -4,6 +4,7 @@ import { post } from './wallet';
 import { confirmIdentity, logoutAll, requireRole, type Session } from './auth';
 import { sendMail } from './mail';
 import { money } from './pricing';
+import { IMAGE_TYPES, storeFile } from './files';
 import { clearCatalogCache, SERVICE_COLUMNS, type Service } from './catalog';
 import { filterSql, type Order, type OrderFilter, type Status } from './orders';
 
@@ -138,8 +139,8 @@ export async function savePayment(who: Session, p: PaymentInput, password: strin
     await sendMail(a.email, 'Tài khoản nhận tiền vừa đổi', `${who.email} đã đổi sang ${bank} ${number} (${name}), nạp tối thiểu ${money(p.minTopup)}. Nếu không phải bạn, hãy kiểm tra ngay.`).catch(console.error);
 }
 
-export type Site = { appName: string; slogan: string; color: string; phone: string; email: string; zalo: string; facebook: string; address: string };
-export const DEFAULT_SITE: Site = { appName: 'LanTỏa', slogan: 'Dịch vụ mạng xã hội giá rẻ', color: '', phone: '', email: '', zalo: '', facebook: '', address: '' };
+export type Site = { appName: string; slogan: string; color: string; phone: string; email: string; zalo: string; facebook: string; address: string; hours: string };
+export const DEFAULT_SITE: Site = { appName: 'LanTỏa', slogan: 'Dịch vụ mạng xã hội giá rẻ', color: '', phone: '', email: '', zalo: '', facebook: '', address: '', hours: '' };
 export async function getSite(): Promise<Site> {
   const [row] = await query<{ value: Site }>(`select value from site_settings where key='site'`);
   return { ...DEFAULT_SITE, ...row?.value };
@@ -154,5 +155,38 @@ export async function saveSite(who: Session, input: Site) {
     const [before] = await q(`select value from site_settings where key='site' for update`);
     await q(`insert into site_settings(key,value,updated_by) values ('site',$1,$2) on conflict (key) do update set value=$1, updated_by=$2, updated_at=now()`, [JSON.stringify(site), who.id]);
     await audit(q, who, 'site.save', 'site', before, site);
+  });
+}
+
+// ---- Ảnh giao diện: logo, biểu tượng tab, ảnh bìa trang chủ (F21) ----
+export type ImageKind = 'logo' | 'favicon' | 'banner';
+export const IMAGE_KINDS: Record<ImageKind, string> = { logo: 'Logo', favicon: 'Biểu tượng tab (favicon)', banner: 'Ảnh bìa trang chủ' };
+export type SiteImages = Partial<Record<ImageKind, string>>;
+const IMAGE_MAX = 2 * 1024 * 1024;
+export async function getImages(): Promise<SiteImages> {
+  const [row] = await query<{ value: SiteImages }>(`select value from site_settings where key='images'`);
+  return row?.value ?? {};
+}
+export async function saveImage(who: Session, kind: ImageKind, file: { name: string; data: Buffer; mime: string }) {
+  requireRole(who, 'admin');
+  if (!(kind in IMAGE_KINDS)) throw new UserError('Loại ảnh không hợp lệ.');
+  if (!IMAGE_TYPES.includes(file.mime)) throw new UserError('Ảnh phải là PNG, JPG hoặc WebP.');
+  if (file.data.length > IMAGE_MAX) throw new UserError('Ảnh tối đa 2 MB.');
+  await transaction(async q => {
+    const id = await storeFile(q, { ...file, public: true, uploadedBy: who.id });
+    const [before] = await q<{ value: SiteImages }>(`select value from site_settings where key='images' for update`);
+    const next = { ...before?.value, [kind]: id };
+    await q(`insert into site_settings(key,value,updated_by) values ('images',$1,$2) on conflict (key) do update set value=$1, updated_by=$2, updated_at=now()`, [JSON.stringify(next), who.id]);
+    await audit(q, who, 'site.image', kind, before?.value ?? null, next);
+  });
+}
+export async function removeImage(who: Session, kind: ImageKind) {
+  requireRole(who, 'admin');
+  await transaction(async q => {
+    const [before] = await q<{ value: SiteImages }>(`select value from site_settings where key='images' for update`);
+    if (!before?.value[kind]) return;
+    const next = { ...before.value }; delete next[kind];
+    await q(`update site_settings set value=$1, updated_by=$2, updated_at=now() where key='images'`, [JSON.stringify(next), who.id]);
+    await audit(q, who, 'site.image.remove', kind, before.value, next);
   });
 }

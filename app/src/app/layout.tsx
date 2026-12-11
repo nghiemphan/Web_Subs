@@ -1,23 +1,24 @@
 import './globals.css';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { DEFAULT_SITE, getSite } from '@/lib/admin';
+import { DEFAULT_SITE, getImages, getSite } from '@/lib/admin';
 import { currentUser } from '@/lib/web';
 import { logout } from './actions';
 
 export const dynamic = 'force-dynamic';
 const site = () => getSite().catch(() => DEFAULT_SITE);
+const images = () => getImages().catch(() => ({} as Awaited<ReturnType<typeof getImages>>));
 export async function generateMetadata() {
-  const s = await site();
-  return { title: `${s.appName} | ${s.slogan}`, icons: { icon: '/favicon.svg' } };
+  const [s, img] = await Promise.all([site(), images()]);
+  return { title: `${s.appName} | ${s.slogan}`, icons: { icon: img.favicon ? '/api/files/' + img.favicon : '/favicon.svg' } };
 }
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const [user, s] = await Promise.all([currentUser().catch(() => null), site()]);
+  const [user, s, img] = await Promise.all([currentUser().catch(() => null), site(), images()]);
   return (
     <html lang="vi" style={s.color ? { '--accent': s.color, '--accent-dark': s.color } as CSSProperties : undefined}><body>
       <header><div className="wrap">
-        <Link className="logo" href="/">{s.appName}</Link>
+        <Link className="logo" href="/">{img.logo ? <img className="logo-img" src={'/api/files/' + img.logo} alt={s.appName} /> : s.appName}</Link>
         <nav aria-label="Chính">
           <Link href="/bang-gia">Bảng giá</Link>
           <Link href="/cong-cu">Công cụ</Link>
@@ -31,6 +32,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
       <main>{children}</main>
       <footer><div className="wrap">
         <p><strong>{s.appName}</strong>, {s.slogan.charAt(0).toLowerCase() + s.slogan.slice(1)}.</p>
+        {s.hours && <p>Giờ làm việc: {s.hours}</p>}
         {s.phone && <p>Điện thoại: {s.phone}</p>}
         {s.email && <p>Email: <a href={'mailto:' + s.email}>{s.email}</a></p>}
         {s.zalo && <p><a href={s.zalo} rel="noopener">Zalo</a></p>}

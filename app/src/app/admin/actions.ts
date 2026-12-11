@@ -69,3 +69,13 @@ export async function assignAction(_: FormState, f: FormData) {
 export async function noteAction(_: FormState, f: FormData) {
   return act(async who => { await addNote(who, text(f, 'id'), text(f, 'body')); return 'Đã thêm ghi chú.'; });
 }
+export async function uploadImage(_: FormState, f: FormData) {
+  return act(async who => {
+    const { readUpload, IMAGE_TYPES } = await import('@/lib/files');
+    await admin.saveImage(who, text(f, 'kind') as admin.ImageKind, await readUpload(f.get('file'), IMAGE_TYPES));
+    return 'Đã lưu ảnh.';
+  });
+}
+export async function removeImage(_: FormState, f: FormData) {
+  return act(async who => { await admin.removeImage(who, text(f, 'kind') as admin.ImageKind); return 'Đã gỡ ảnh.'; });
+}
