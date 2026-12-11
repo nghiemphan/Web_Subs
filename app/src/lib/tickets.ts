@@ -2,6 +2,7 @@ import { query, transaction } from './db';
 import { UserError } from './errors';
 import { limit } from './rate-limit';
 import { sendMail, appUrl } from './mail';
+import { alertAdmins } from './alerts';
 import type { Session } from './auth';
 
 export type Ticket = { id: string; userId: string; subject: string; status: 'open' | 'answered' | 'closed'; updatedAt: Date; orderId: string | null; orderCode: string | null };
@@ -31,7 +32,7 @@ export async function createTicket(userId: string, input: { subject: string; bod
     const [t] = await q<{ id: string }>('insert into tickets(user_id,subject,order_id) values ($1,$2,$3) returning id', [userId, subject, orderId]);
     await q('insert into ticket_messages(ticket_id,author_id,body) values ($1,$2,$3)', [t.id, userId, body]);
     return t.id;
-  });
+  }).then(async id => { await alertAdmins(`💬 Yêu cầu hỗ trợ mới: ${subject}\n${appUrl('/ho-tro/' + id)}`); return id; });
 }
 export const listTickets = (who: Session) => isStaff(who)
   ? query<Ticket>(`select ${COLUMNS} from ${FROM} order by (t.status='open') desc, t.updated_at desc limit 50`)
@@ -60,6 +61,7 @@ export async function replyTicket(who: Session, id: string, body: string) {
     if (!rows.length) throw new UserError('Yêu cầu này đã đóng.');
     await q('insert into ticket_messages(ticket_id,author_id,body) values ($1,$2,$3)', [id, who.id, text]);
   });
+  if (!staff) await alertAdmins(`💬 Khách trả lời: ${t.subject}\n${appUrl('/ho-tro/' + id)}`);
   if (staff) {
     const [u] = await query<{ email: string }>('select email from users where id=$1', [t.userId]);
     await sendMail(u.email, 'Có trả lời cho yêu cầu hỗ trợ', 'Xem tại ' + appUrl('/ho-tro/' + id)).catch(console.error);

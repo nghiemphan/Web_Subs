@@ -1,3 +1,4 @@
+import { alertAdmins } from './alerts';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { query, transaction } from './db';
 import { UserError } from './errors';
@@ -61,6 +62,7 @@ export async function handleTransaction(e: BankEvent): Promise<'credited' | 'dup
     return 'credited';
   });
   // Tiền đã ghi xong; lỗi gửi thư không được làm webhook thất bại.
+  if (result === 'unmatched') await alertAdmins(`💸 Nhận ${money(e.transferAmount)} không khớp mã nạp nào: "${e.content.slice(0, 100)}". Cộng tay ở Giao dịch chờ.`);
   if (notify) await sendMail(notify.email, 'Đã nhận tiền nạp', 'Ví của bạn được cộng ' + money(e.transferAmount) + '.').catch(console.error);
   return result;
 }

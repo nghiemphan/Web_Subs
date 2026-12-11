@@ -7,6 +7,7 @@ import { requireRole, type Session } from './auth';
 import { storeFile } from './files';
 import { appUrl, sendMail } from './mail';
 import { announceUpgrade, upgradeLevel } from './levels';
+import { alertAdmins } from './alerts';
 import { money } from './pricing';
 
 export type Status = 'pending' | 'confirmed' | 'running' | 'completed' | 'cancelled' | 'partially_refunded';
@@ -58,7 +59,10 @@ export async function createOrder(userId: string, input: { service: string; amou
     created = true;
     return order;
   });
-  if (created) await notifyStatus(order.id, 'pending');
+  if (created) {
+    await notifyStatus(order.id, 'pending');
+    await alertAdmins(`🛒 Đơn mới ${order.code}: ${order.serviceName}, ${money(order.total)}\n${appUrl('/don-hang/' + order.id)}`);
+  }
   return order;
 }
 

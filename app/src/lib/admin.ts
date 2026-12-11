@@ -5,6 +5,7 @@ import { confirmIdentity, logoutAll, requireRole, type Session } from './auth';
 import { sendMail } from './mail';
 import { money } from './pricing';
 import { IMAGE_TYPES, storeFile } from './files';
+import { alertAdmins } from './alerts';
 import { clearCatalogCache, SERVICE_COLUMNS, type Service } from './catalog';
 import { filterSql, type Order, type OrderFilter, type Status } from './orders';
 
@@ -135,6 +136,7 @@ export async function savePayment(who: Session, p: PaymentInput, password: strin
     await q('insert into payment_accounts(bank,account_number,account_name,transfer_prefix,min_topup,active) values ($1,$2,$3,$4,$5,true)', [bank, number, name, prefix, p.minTopup]);
     await audit(q, who, 'payment.change', number, before, { bank, number, name, prefix, minTopup: p.minTopup });
   });
+  await alertAdmins(`🔐 ${who.email} vừa đổi tài khoản nhận tiền sang ${bank} ${number}.`);
   for (const a of await query<{ email: string }>(`select email from users where role='admin' and status='active'`))
     await sendMail(a.email, 'Tài khoản nhận tiền vừa đổi', `${who.email} đã đổi sang ${bank} ${number} (${name}), nạp tối thiểu ${money(p.minTopup)}. Nếu không phải bạn, hãy kiểm tra ngay.`).catch(console.error);
 }

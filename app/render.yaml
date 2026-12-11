@@ -49,3 +49,6 @@ services:
       # Ví dụ smtps://tên:mật-khẩu@smtp.nhà-cung-cấp.com:465 (lấy ở dịch vụ email đã chọn ở T04).
       - { key: SMTP_URL, sync: false }
       - { key: MAIL_FROM, sync: false }
+      # Tin báo cho đội vận hành: tạo bot bằng @BotFather, thêm bot vào nhóm, lấy mã nhóm.
+      - { key: TELEGRAM_BOT_TOKEN, sync: false }
+      - { key: TELEGRAM_CHAT_ID, sync: false }
