@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Quản trị</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="wrap">
+<span class="logo" id="brand"></span>
+<div class="actions">
+<a class="btn ghost small" href="index.html" target="_blank">Xem trang khách</a>
+<button class="btn ghost small" id="import" type="button">Nhập cấu hình</button>
+<button class="btn ghost small" id="reset" type="button">Bỏ bản nháp</button>
+<button class="btn small" id="export" type="button">Xuất cấu hình</button>
+<input type="file" id="import-file" accept=".js,.json" hidden>
+</div></div></header>
+<div class="wrap"><p class="notice">Bản mẫu: chưa có đăng nhập, thay đổi chỉ lưu trên trình duyệt này. Muốn mọi người thấy, bấm "Xuất cấu hình" rồi thay file <code>assets/config.js</code>.</p></div>
+<div class="wrap admin">
+<nav aria-label="Quản trị" id="tabs">
+<button type="button" data-tab="services">Dịch vụ và giá</button>
+<button type="button" data-tab="payment">Thanh toán</button>
+<button type="button" data-tab="brand">Giao diện</button>
+<button type="button" data-tab="contact">Liên hệ</button>
+</nav>
+<main>
+
+<section data-panel="services" style="padding:0">
+<h1>Dịch vụ và giá</h1>
+<div class="bar">
+<div><label for="search">Tìm dịch vụ</label><input id="search" type="search"></div>
+<div><label for="filter">Nền tảng</label><select id="filter"></select></div>
+<button class="btn" type="button" id="add">Thêm dịch vụ</button>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Dịch vụ</th><th>Nền tảng</th><th>Giá</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div>
+<h2 style="margin-top:36px">Nhóm nền tảng</h2>
+<div class="scroll"><table><tbody id="platforms"></tbody></table></div>
+<form class="bar" id="platform-form"><div><label for="new-platform">Tên nhóm mới</label><input id="new-platform" maxlength="60" required></div><button class="btn ghost" type="submit">Thêm nhóm</button></form>
+</section>
+
+<section data-panel="payment" style="padding:0" hidden>
+<h1>Thanh toán</h1>
+<p class="muted">Trang khách chưa hiện thông tin này vì web chưa có chức năng nạp tiền.</p>
+<form id="payment-form" class="narrow">
+<label for="bank">Ngân hàng</label><input id="bank" name="bank" maxlength="80">
+<label for="account">Số tài khoản</label><input id="account" name="account" inputmode="numeric" maxlength="30">
+<label for="holder">Chủ tài khoản</label><input id="holder" name="holder" maxlength="80">
+<div class="grid2"><div><label for="prefix">Tiền tố nội dung chuyển khoản</label><input id="prefix" name="prefix" maxlength="8"></div>
+<div><label for="minTopup">Nạp tối thiểu (₫)</label><input id="minTopup" name="minTopup" type="number" inputmode="numeric"></div></div>
+<p class="err" role="alert"></p>
+<div class="preview"><h3>Khách sẽ thấy</h3><div id="pay-preview"></div></div>
+<div class="row"><button class="btn" type="submit">Lưu thanh toán</button></div>
+</form>
+</section>
+
+<section data-panel="brand" style="padding:0" hidden>
+<h1>Giao diện</h1>
+<form id="brand-form" class="narrow">
+<label for="name">Tên app</label><input id="name" name="name" maxlength="40">
+<label for="tagline">Khẩu hiệu</label><input id="tagline" name="tagline" maxlength="100">
+<label for="logo">Logo (PNG, JPG hoặc WebP, dưới 1 MB; dùng luôn làm biểu tượng tab)</label><input id="logo" type="file" accept="image/png,image/jpeg,image/webp">
+<div class="actions" style="margin-top:10px;align-items:center"><span id="logo-preview"></span><button class="btn ghost small" type="button" id="logo-remove">Dùng logo mặc định</button></div>
+<label for="color">Màu chủ đạo</label><input id="color" name="color" type="color" style="width:80px;height:44px;padding:4px">
+<label for="heroTitle">Tiêu đề trang chủ</label><input id="heroTitle" name="heroTitle" maxlength="120">
+<label for="heroLead">Đoạn giới thiệu</label><textarea id="heroLead" name="heroLead" rows="3" maxlength="300"></textarea>
+<p class="err" role="alert"></p>
+<div class="preview"><h3>Xem trước</h3><div id="brand-preview"></div></div>
+<div class="row"><button class="btn" type="submit">Lưu giao diện</button></div>
+</form>
+</section>
+
+<section data-panel="contact" style="padding:0" hidden>
+<h1>Liên hệ</h1>
+<p class="muted">Hiện ở chân trang. Ô để trống sẽ không hiển thị.</p>
+<form id="contact-form" class="narrow" novalidate>
+<div class="grid2"><div><label for="phone">Điện thoại</label><input id="phone" name="phone" type="tel"></div>
+<div><label for="zalo">Zalo</label><input id="zalo" name="zalo"></div></div>
+<label for="email">Email</label><input id="email" name="email">
+<label for="address">Địa chỉ</label><input id="address" name="address">
+<label for="hours">Giờ làm việc</label><input id="hours" name="hours" placeholder="8:00 đến 22:00, tất cả các ngày">
+<label for="facebook">Liên kết Facebook</label><input id="facebook" name="facebook" type="url" placeholder="https://">
+<label for="tiktok">Liên kết TikTok</label><input id="tiktok" name="tiktok" type="url" placeholder="https://">
+<label for="youtube">Liên kết YouTube</label><input id="youtube" name="youtube" type="url" placeholder="https://">
+<p class="err" role="alert"></p>
+<div class="row"><button class="btn" type="submit">Lưu liên hệ</button></div>
+</form>
+</section>
+</main>
+</div>
+
+<dialog id="editor" aria-labelledby="editor-title">
+<form id="service-form" novalidate>
+<h2 id="editor-title"></h2>
+<label for="s-p">Nền tảng</label><select id="s-p" name="p"></select>
+<label for="s-name">Tên dịch vụ</label><input id="s-name" name="title" maxlength="120">
+<label for="s-desc">Mô tả</label><textarea id="s-desc" name="desc" rows="2" maxlength="300"></textarea>
+<label for="s-kind">Cách tính giá</label><select id="s-kind" name="kind"><option value="ads">Ngân sách quảng cáo + phí quản lý</option><option value="unit">Đơn giá theo số lượng</option></select>
+<div class="grid2" data-kind="ads">
+<div><label for="s-fee">Phí quản lý (%)</label><input id="s-fee" name="fee" type="number" step="0.1"></div>
+<div><label for="s-minFee">Phí tối thiểu (₫)</label><input id="s-minFee" name="minFee" type="number"></div>
+<div><label for="s-min">Ngân sách tối thiểu (₫)</label><input id="s-min" name="min" type="number"></div></div>
+<div class="grid2" data-kind="unit">
+<div><label for="s-price">Đơn giá (₫)</label><input id="s-price" name="price" type="number"></div>
+<div><label for="s-per">Đơn vị tính</label><input id="s-per" name="per" maxlength="30" placeholder="video, tháng, gói"></div></div>
+<label class="check"><input type="checkbox" name="visible"> Hiện trên trang khách</label>
+<p class="err" role="alert"></p>
+<div class="row"><button class="btn" type="submit">Lưu dịch vụ</button><button class="btn ghost" type="button" id="cancel">Đóng</button></div>
+</form>
+</dialog>
+<p class="status" id="status" role="status"></p>
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>

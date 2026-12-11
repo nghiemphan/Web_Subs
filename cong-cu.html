@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Công cụ miễn phí | LanTỏa</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+<section><div class="wrap"><h1>Công cụ miễn phí</h1>
+<div class="two" style="margin-top:24px">
+<div class="panel"><h2>Tạo mã QR</h2><label for="text">Đường dẫn hoặc nội dung</label><input id="text" maxlength="600" placeholder="https://">
+<div class="row"><button class="btn" id="make">Tạo mã</button><button class="btn ghost" id="save" hidden>Tải ảnh PNG</button></div><p class="err" id="qr-err" role="alert"></p><div id="qr"></div></div>
+<div class="panel"><h2>Ký tự đặc biệt</h2><p class="muted">Bấm một ký tự để sao chép.</p><div class="chars" id="chars"></div><p id="copied" role="status"></p></div>
+</div></div></section>
+<script src="assets/vendor/qrcode.js"></script>
+</main>
+<footer id="site-footer"></footer>
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+let code=null;
+$('#make').onclick=()=>{const t=$('#text').value.trim();$('#qr-err').textContent='';if(!t){$('#qr-err').textContent='Nhập nội dung trước khi tạo mã.';return}
+qrcode.stringToBytes=s=>Array.from(new TextEncoder().encode(s));
+try{code=qrcode(0,'M');code.addData(t);code.make()}catch{$('#qr-err').textContent='Nội dung quá dài, hãy rút ngắn.';return}
+$('#qr').innerHTML=code.createSvgTag({cellSize:4,margin:16,scalable:true});$('#save').hidden=false};
+$('#text').oninput=()=>{code=null;$('#qr').replaceChildren();$('#save').hidden=true};
+$('#save').onclick=()=>{const n=code.getModuleCount(),c=10,m=4,cv=el('canvas',{width:(n+m*2)*c,height:(n+m*2)*c}),x=cv.getContext('2d');
+x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(code.isDark(r,k))x.fillRect((k+m)*c,(r+m)*c,c,c);
+el('a',{href:cv.toDataURL('image/png'),download:'ma-qr.png'}).click()};
+for(const ch of '★ ☆ ✦ ✧ ♥ ♡ ❤ ✔ ✘ ➤ ► ● ○ ◆ ◇ ■ □ ♪ ♫ ☀ ☁ ☎ ✉ ✿ ❀ ☘ ⚡ ✨ 🔥 🎁 🎉 📌 💬 🛒 👉 ✅'.split(' '))
+$('#chars').append(el('button',{type:'button',textContent:ch,ariaLabel:'Sao chép '+ch,onclick:async()=>{try{await navigator.clipboard.writeText(ch);$('#copied').textContent='Đã sao chép '+ch}catch{$('#copied').textContent='Không sao chép được. Hãy bôi đen ký tự '+ch+' và nhấn Ctrl+C.'}}}));
+</script>
+</body>
+</html>

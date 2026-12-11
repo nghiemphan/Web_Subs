@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LanTỏa | Dịch vụ mạng xã hội giá rẻ</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+<section class="hero"><div class="wrap">
+<div><h1 data-hero-title>Dịch vụ mạng xã hội giá rẻ, người xem là người thật</h1>
+<p class="lead" data-hero-lead></p>
+<div class="row"><a class="btn" href="dat-don.html">Đặt đơn</a><a class="btn ghost" href="bang-gia.html">Xem bảng giá</a></div></div>
+<form class="panel" id="calc"><h2>Tính giá nhanh</h2>
+<label for="platform">Nền tảng</label><select id="platform" name="platform"></select>
+<label for="service">Dịch vụ</label><select id="service" name="service"></select>
+<p class="muted" data-desc></p>
+<label for="amount" data-amount-label>Số tiền</label><input id="amount" name="amount" type="number" inputmode="numeric" aria-describedby="amount-err">
+<p class="err" id="amount-err" data-err="amount"></p>
+<div class="sum" data-sum aria-live="polite"></div>
+<div class="row"><button class="btn" type="submit">Đặt dịch vụ này</button></div></form>
+</div></section>
+<section><div class="wrap"><h2>Chọn theo nền tảng</h2><div class="plist" id="plist"></div></div></section>
+<section class="tint"><div class="wrap"><h2>Cách đặt đơn</h2><ol class="steps">
+<li><h3>Chọn dịch vụ</h3><p class="muted">Chọn nền tảng, dịch vụ và ngân sách để xem giá tạm tính.</p></li>
+<li><h3>Gửi thông tin</h3><p class="muted">Dán đường dẫn trang hoặc video và để lại số điện thoại.</p></li>
+<li><h3>Duyệt kế hoạch</h3><p class="muted">Nhân viên xác nhận đối tượng, thời gian chạy và nội dung với bạn.</p></li>
+<li><h3>Theo dõi kết quả</h3><p class="muted">Xem trạng thái đơn và nhận báo cáo khi hoàn thành.</p></li></ol></div></section>
+<section><div class="wrap"><h2>Câu hỏi thường gặp</h2>
+<details><summary>Có cam kết số follow hay lượt like không?</summary><p>Không. Quảng cáo đưa nội dung tới người thật và họ tự quyết định có tương tác hay không. Kết quả phụ thuộc nội dung, đối tượng và ngân sách.</p></details>
+<details><summary>Có bán like, follow hoặc đánh giá ảo không?</summary><p>Không. Tương tác ảo dễ khiến trang bị nền tảng hạn chế và không tạo ra khách mua hàng.</p></details>
+<details><summary>Tôi có phải đưa mật khẩu tài khoản không?</summary><p>Không. Khi cần chạy quảng cáo, bạn cấp quyền đối tác trong công cụ của nền tảng và có thể thu hồi bất cứ lúc nào.</p></details>
+<details><summary>Ngân sách tối thiểu là bao nhiêu?</summary><p>Mỗi dịch vụ có mức tối thiểu và phí riêng, ghi rõ trong <a href="bang-gia.html">bảng giá</a>.</p></details>
+</div></section>
+</main>
+<footer id="site-footer"></footer>
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+picker($('#calc'),'fb-follow');
+$('#calc').onsubmit=e=>{e.preventDefault();const f=e.target,s=service(f.service.value),v=Number(f.amount.value);if(validAmount(s,v)){f.amount.focus();return}location.href='dat-don.html#'+s.id+':'+v};
+$('#plist').append(...activePlatforms().map(([id,name])=>el('article',{},el('h3',{textContent:name}),el('ul',{},...activeServices().filter(s=>s.p===id).map(s=>el('li',{textContent:s.name}))),el('a',{href:'bang-gia.html#'+id,textContent:'Xem giá '+name}))));
+</script>
+</body>
+</html>

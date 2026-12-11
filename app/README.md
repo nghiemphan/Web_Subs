@@ -1,0 +1,59 @@
+# LanTỏa: ứng dụng chính
+
+Thư mục này là bản chạy thật (Next.js + PostgreSQL + Redis). Các tệp `.html` ở thư mục ngoài chỉ là bản mẫu giao diện.
+
+## Chạy trên máy Windows
+
+Cần cài [Node.js 22](https://nodejs.org) và [Docker Desktop](https://www.docker.com/products/docker-desktop/). Mở PowerShell trong thư mục `app`:
+
+```powershell
+docker compose up -d
+copy .env.example .env      # mở .env, điền APP_SECRET và SEPAY_WEBHOOK_SECRET (chuỗi bất kỳ, dài)
+npm ci
+npm run migrate
+npm run seed                # chỉ chạy một lần; chạy lại sẽ thêm lại dịch vụ mẫu bạn đã xóa
+npm run set-payment -- Vietcombank 0123456789 "TEN CHU TAI KHOAN"
+npm run dev
+```
+
+Mở http://localhost:3000.
+
+## Tạo tài khoản quản trị
+
+1. Đăng ký trên web. Khi chạy `npm run dev`, thư xác minh **không được gửi đi** mà in ra cửa sổ PowerShell; mở liên kết ở đó.
+2. `npm run create-admin -- email@cua.ban`
+3. Đăng nhập, vào **Tài khoản**, bấm **Tạo khóa**, thêm khóa vào Google Authenticator, nhập mã 6 số.
+4. Mục **Quản trị** hiện trên thanh trên cùng.
+
+## Kiểm tra
+
+```powershell
+npm test            # cần docker compose đang chạy; xóa và tạo lại cơ sở dữ liệu lantoa_test
+npm run build
+npm run typecheck
+```
+
+## Đưa lên mạng thử (Render)
+
+1. Tạo kho GitHub từ **nội dung thư mục `app`** (`render.yaml` phải nằm ở gốc kho). Không đẩy tệp `.env`.
+2. Trên Render: New, Blueprint, chọn kho. Điền các biến được hỏi. Các gói này tính tiền.
+3. Mở Shell của `lantoa-web`: `npm run seed`, rồi `npm run set-payment -- ...`.
+4. Trên SePay, đặt webhook tới `https://<tên-miền>/api/webhooks/sepay`, kiểu xác thực HMAC-SHA256, cùng khóa với `SEPAY_WEBHOOK_SECRET`.
+
+## Chưa có, phải làm trước khi nhận khách thật
+
+- **Gửi email**: thư mới chỉ xếp vào hàng đợi, chưa gửi. Bản trên mạng chưa xác minh được tài khoản mới.
+- Đăng nhập bằng Google, tải logo lên, đính kèm tệp cho đơn.
+- Đối soát với API của SePay (hiện chỉ đối soát ví với sổ cái).
+- Cloudflare, cảnh báo giám sát, diễn tập khôi phục dữ liệu, thử tải, điều khoản và chính sách riêng tư.
+- Chính sách CSP còn cho phép script nội tuyến.
+
+## Khi có sự cố
+
+| Dấu hiệu | Việc làm |
+|---|---|
+| `/api/health` trả 503 | Kiểm tra PostgreSQL và Key Value trên Render |
+| Khách chuyển tiền chưa được cộng | Quản trị, **Giao dịch chờ**; đối chiếu sao kê rồi cộng tay |
+| Nhật ký worker báo "ví lệch sổ cái" | Tạm ẩn tài khoản nhận tiền, đối chiếu bảng `ledger_entries` trước khi sửa |
+| Nghi bị tấn công | Bật Under Attack trên Cloudflare, chừa đường dẫn webhook |
+| Lộ tài khoản quản trị | Khóa tài khoản, kiểm tra **Nhật ký** và tài khoản nhận tiền |

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đặt đơn | LanTỏa</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+<section><div class="wrap"><h1>Đặt đơn</h1>
+<p class="notice">Bản dùng thử: đơn chỉ lưu trên trình duyệt này, chưa gửi cho ai và chưa thu tiền.</p>
+<form id="order" class="two" novalidate>
+<div class="panel"><label for="platform">Nền tảng</label><select id="platform" name="platform"></select>
+<label for="service">Dịch vụ</label><select id="service" name="service"></select>
+<p class="muted" data-desc></p>
+<label for="amount" data-amount-label>Số tiền</label><input id="amount" name="amount" type="number" inputmode="numeric" aria-describedby="amount-err">
+<p class="err" id="amount-err" data-err="amount"></p>
+<div class="sum" data-sum aria-live="polite"></div></div>
+<div class="panel">
+<label for="link">Đường dẫn trang, bài viết hoặc gian hàng</label><input id="link" name="link" type="url" placeholder="https://" aria-describedby="link-err"><p class="err" id="link-err"></p>
+<label for="name">Tên của bạn</label><input id="name" name="customer" autocomplete="name" maxlength="80" aria-describedby="customer-err"><p class="err" id="customer-err"></p>
+<label for="phone">Số điện thoại</label><input id="phone" name="phone" type="tel" autocomplete="tel" aria-describedby="phone-err"><p class="err" id="phone-err"></p>
+<label for="note">Ghi chú (không bắt buộc)</label><textarea id="note" name="note" rows="3" maxlength="500"></textarea>
+<div class="row"><button class="btn" type="submit">Tạo đơn</button></div><p class="err" id="form-err" role="alert"></p>
+</div></form></div></section>
+</main>
+<footer id="site-footer"></footer>
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const f=$('#order'),[sid,preset]=location.hash.slice(1).split(':');
+picker(f,sid);
+if(preset&&!validAmount(service(f.service.value),Number(preset))){f.amount.value=preset;f.amount.dispatchEvent(new Event('input'))}
+const checks={link:v=>/^https?:\/\/[^\s.]+\.\S+$/i.test(v)?'':'Nhập đường dẫn bắt đầu bằng http:// hoặc https://',
+customer:v=>v.length>=2?'':'Nhập tên của bạn.',
+phone:v=>/^(0|\+84)\d{9}$/.test(v.replace(/[\s.-]/g,''))?'':'Nhập số điện thoại Việt Nam, ví dụ 0901 234 567.'};
+f.onsubmit=e=>{e.preventDefault();let bad=null;
+for(const [k,fn] of Object.entries(checks)){const i=f.elements[k],m=fn(i.value.trim());$('#'+k+'-err').textContent=m;i.setAttribute('aria-invalid',!!m);if(m&&!bad)bad=i}
+const s=service(f.service.value),v=Number(f.amount.value);
+if(validAmount(s,v))bad=f.amount;
+if(bad){bad.focus();return}
+const code='LT'+Date.now().toString(36).toUpperCase();
+const ok=store.write([{code,service:s.id,amount:v,total:quote(s,v).total,link:f.link.value.trim(),customer:f.customer.value.trim(),phone:f.phone.value.trim(),note:f.note.value.trim(),at:Date.now(),status:'pending'},...store.read()]);
+if(!ok){$('#form-err').textContent='Trình duyệt đang chặn lưu trữ nên chưa tạo được đơn. Hãy tắt chế độ riêng tư rồi thử lại.';return}
+location.href='don-hang.html#'+code};
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+import './globals.css';
+import Link from 'next/link';
+import type { CSSProperties, ReactNode } from 'react';
+import { DEFAULT_SITE, getSite } from '@/lib/admin';
+import { currentUser } from '@/lib/web';
+import { logout } from './actions';
+
+export const dynamic = 'force-dynamic';
+const site = () => getSite().catch(() => DEFAULT_SITE);
+export async function generateMetadata() {
+  const s = await site();
+  return { title: `${s.appName} | ${s.slogan}`, icons: { icon: '/favicon.svg' } };
+}
+
+export default async function Layout({ children }: { children: ReactNode }) {
+  const [user, s] = await Promise.all([currentUser().catch(() => null), site()]);
+  return (
+    <html lang="vi" style={s.color ? { '--accent': s.color, '--accent-dark': s.color } as CSSProperties : undefined}><body>
+      <header><div className="wrap">
+        <Link className="logo" href="/">{s.appName}</Link>
+        <nav aria-label="Chính">
+          <Link href="/bang-gia">Bảng giá</Link>
+          {user ? <>
+            <Link href="/dat-don">Đặt đơn</Link><Link href="/don-hang">Đơn hàng</Link><Link href="/nap-tien">Nạp tiền</Link><Link href="/ho-tro">Hỗ trợ</Link><Link href="/tai-khoan">Tài khoản</Link>
+            {user.role !== 'customer' && <Link href="/admin">Quản trị</Link>}
+            <form action={logout} className="site-header-form"><button className="linklike">Đăng xuất</button></form>
+          </> : <><Link href="/dang-nhap">Đăng nhập</Link><Link href="/dang-ky">Đăng ký</Link></>}
+        </nav>
+      </div></header>
+      <main>{children}</main>
+      <footer><div className="wrap">
+        <p><strong>{s.appName}</strong>, {s.slogan.charAt(0).toLowerCase() + s.slogan.slice(1)}.</p>
+        {s.phone && <p>Điện thoại: {s.phone}</p>}
+        {s.email && <p>Email: <a href={'mailto:' + s.email}>{s.email}</a></p>}
+        {s.zalo && <p><a href={s.zalo} rel="noopener">Zalo</a></p>}
+        {s.facebook && <p><a href={s.facebook} rel="noopener">Facebook</a></p>}
+        {s.address && <p>{s.address}</p>}
+      </div></footer>
+    </body></html>
+  );
+}

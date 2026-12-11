@@ -1,0 +1,12 @@
+feature,area,priority,original,clone,notes
+Trang chủ giới thiệu,marketing,must,yes,yes,
+Bảng giá theo nền tảng,catalog,must,yes,yes,giá mẫu
+Cấp bậc khách hàng,catalog,should,yes,partial,chưa tự tính theo tổng chi
+Tạo đơn hàng,orders,must,yes,partial,lưu trên trình duyệt
+Theo dõi đơn hàng,orders,must,yes,partial,chưa có cập nhật tiến độ
+Đăng ký và đăng nhập,account,must,yes,no,cần backend
+Nạp tiền,payments,must,yes,no,cần backend
+Trang quản trị,admin,must,unknown,no,cần backend
+Công cụ tạo QR,tools,could,yes,yes,
+Ký tự đặc biệt,tools,could,yes,yes,
+Bán tương tác ảo,orders,must,yes,skip,gây hiểu lầm cho người xem

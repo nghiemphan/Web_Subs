@@ -1,0 +1,298 @@
+{
+ "platforms": [
+  [
+   "facebook",
+   "Facebook"
+  ],
+  [
+   "tiktok",
+   "TikTok"
+  ],
+  [
+   "youtube",
+   "YouTube"
+  ],
+  [
+   "instagram",
+   "Instagram"
+  ],
+  [
+   "shop",
+   "Shopee & Lazada"
+  ],
+  [
+   "telegram",
+   "Telegram"
+  ],
+  [
+   "x",
+   "X (Twitter)"
+  ],
+  [
+   "google",
+   "Google & Website"
+  ]
+ ],
+ "services": [
+  {
+   "id": "fb-follow",
+   "p": "facebook",
+   "name": "Quảng cáo tăng người theo dõi trang",
+   "desc": "Hiển thị trang của bạn tới đúng nhóm khách qua Meta Ads.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "fb-engage",
+   "p": "facebook",
+   "name": "Quảng cáo tương tác bài viết",
+   "desc": "Đưa bài viết tới người có khả năng thích, bình luận, chia sẻ.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "fb-video",
+   "p": "facebook",
+   "name": "Quảng cáo lượt xem video",
+   "desc": "Phân phối video và Reels qua Meta Ads.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "fb-msg",
+   "p": "facebook",
+   "name": "Quảng cáo nhận tin nhắn",
+   "desc": "Khách bấm quảng cáo để nhắn tin hỏi hàng.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "fb-care",
+   "p": "facebook",
+   "name": "Chăm sóc fanpage",
+   "desc": "12 bài mỗi tháng, gồm nội dung và hình.",
+   "kind": "unit",
+   "price": 2500000,
+   "per": "tháng",
+   "min": 1
+  },
+  {
+   "id": "tt-view",
+   "p": "tiktok",
+   "name": "Quảng cáo lượt xem TikTok",
+   "desc": "Đẩy video qua TikTok Ads.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "tt-follow",
+   "p": "tiktok",
+   "name": "Quảng cáo tăng follow TikTok",
+   "desc": "Tiếp cận người xem phù hợp để họ tự theo dõi.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "tt-video",
+   "p": "tiktok",
+   "name": "Dựng video ngắn",
+   "desc": "Kịch bản, dựng và phụ đề cho video dưới 60 giây.",
+   "kind": "unit",
+   "price": 350000,
+   "per": "video",
+   "min": 1
+  },
+  {
+   "id": "tt-koc",
+   "p": "tiktok",
+   "name": "Đặt KOC review",
+   "desc": "Video có gắn nhãn quảng cáo. Giá chưa gồm sản phẩm mẫu.",
+   "kind": "unit",
+   "price": 800000,
+   "per": "video",
+   "min": 1
+  },
+  {
+   "id": "tt-live",
+   "p": "tiktok",
+   "name": "Hỗ trợ kỹ thuật livestream",
+   "desc": "Cài đặt cảnh, âm thanh và trực kỹ thuật.",
+   "kind": "unit",
+   "price": 600000,
+   "per": "buổi",
+   "min": 1
+  },
+  {
+   "id": "yt-ads",
+   "p": "youtube",
+   "name": "Quảng cáo video YouTube",
+   "desc": "Chạy video qua Google Ads.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "yt-edit",
+   "p": "youtube",
+   "name": "Dựng video YouTube",
+   "desc": "Cắt dựng video tới 10 phút.",
+   "kind": "unit",
+   "price": 900000,
+   "per": "video",
+   "min": 1
+  },
+  {
+   "id": "yt-thumb",
+   "p": "youtube",
+   "name": "Thiết kế ảnh thumbnail",
+   "desc": "Ảnh đại diện video, sửa 2 lần.",
+   "kind": "unit",
+   "price": 120000,
+   "per": "ảnh",
+   "min": 1
+  },
+  {
+   "id": "yt-seo",
+   "p": "youtube",
+   "name": "Tối ưu kênh",
+   "desc": "Tiêu đề, mô tả, danh sách phát và từ khóa.",
+   "kind": "unit",
+   "price": 1500000,
+   "per": "kênh",
+   "min": 1
+  },
+  {
+   "id": "ig-ads",
+   "p": "instagram",
+   "name": "Quảng cáo Instagram",
+   "desc": "Tăng người xem và theo dõi qua Meta Ads.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "ig-design",
+   "p": "instagram",
+   "name": "Bộ ảnh đăng bài",
+   "desc": "9 ảnh đồng bộ nhận diện.",
+   "kind": "unit",
+   "price": 900000,
+   "per": "bộ",
+   "min": 1
+  },
+  {
+   "id": "sp-ads",
+   "p": "shop",
+   "name": "Quảng cáo trong sàn",
+   "desc": "Thiết lập và theo dõi quảng cáo Shopee, Lazada.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "sp-opt",
+   "p": "shop",
+   "name": "Tối ưu gian hàng",
+   "desc": "Tên, mô tả, danh mục cho tối đa 30 sản phẩm.",
+   "kind": "unit",
+   "price": 1200000,
+   "per": "gian hàng",
+   "min": 1
+  },
+  {
+   "id": "sp-photo",
+   "p": "shop",
+   "name": "Chỉnh ảnh sản phẩm",
+   "desc": "Tách nền, chỉnh màu, đúng kích thước sàn.",
+   "kind": "unit",
+   "price": 30000,
+   "per": "ảnh",
+   "min": 1
+  },
+  {
+   "id": "tg-care",
+   "p": "telegram",
+   "name": "Quản trị cộng đồng",
+   "desc": "Đăng bài, trả lời và lọc tin rác.",
+   "kind": "unit",
+   "price": 2000000,
+   "per": "tháng",
+   "min": 1
+  },
+  {
+   "id": "tg-ads",
+   "p": "telegram",
+   "name": "Quảng cáo Telegram",
+   "desc": "Thiết lập chiến dịch Telegram Ads.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "x-ads",
+   "p": "x",
+   "name": "Quảng cáo trên X",
+   "desc": "Tăng người xem bài đăng qua X Ads.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "x-content",
+   "p": "x",
+   "name": "Viết nội dung",
+   "desc": "20 bài ngắn theo chủ đề của bạn.",
+   "kind": "unit",
+   "price": 1000000,
+   "per": "gói",
+   "min": 1
+  },
+  {
+   "id": "gg-ads",
+   "p": "google",
+   "name": "Quảng cáo Google Tìm kiếm",
+   "desc": "Xuất hiện khi khách tìm sản phẩm của bạn.",
+   "kind": "ads",
+   "fee": 15,
+   "minFee": 150000,
+   "min": 500000
+  },
+  {
+   "id": "gg-profile",
+   "p": "google",
+   "name": "Tối ưu hồ sơ doanh nghiệp",
+   "desc": "Thông tin, ảnh và danh mục trên Google Maps.",
+   "kind": "unit",
+   "price": 700000,
+   "per": "địa điểm",
+   "min": 1
+  },
+  {
+   "id": "gg-seo",
+   "p": "google",
+   "name": "SEO website",
+   "desc": "Rà soát kỹ thuật và nội dung hằng tháng.",
+   "kind": "unit",
+   "price": 3500000,
+   "per": "tháng",
+   "min": 1
+  }
+ ]
+}

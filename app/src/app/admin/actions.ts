@@ -1,0 +1,55 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import * as admin from '@/lib/admin';
+import { cancelOrder, partialRefund, setStatus, type Status } from '@/lib/orders';
+import { run, text, type FormState } from '@/lib/form';
+import { requireUser } from '@/lib/web';
+import type { Session } from '@/lib/auth';
+
+// Quyền được kiểm tra trong từng hàm ở src/lib, không dựa vào việc ẩn nút.
+async function act(fn: (who: Session) => Promise<string>): Promise<FormState> {
+  const who = await requireUser();
+  return run(async () => { const ok = await fn(who); revalidatePath('/', 'layout'); return { ok }; });
+}
+const num = (f: FormData, k: string) => text(f, k).trim() === '' ? NaN : Number(text(f, k));
+
+export async function orderAction(_: FormState, f: FormData) {
+  return act(async who => {
+    const id = text(f, 'id'), op = text(f, 'op');
+    if (op === 'cancel') await cancelOrder(who, id);
+    else if (op === 'refund') await partialRefund(who, id, num(f, 'amount'), text(f, 'note'));
+    else await setStatus(who, id, op as Status);
+    return 'Đã cập nhật đơn.';
+  });
+}
+export async function saveService(_: FormState, f: FormData) {
+  return act(async who => {
+    await admin.saveService(who, {
+      slug: text(f, 'slug').trim(), platform: text(f, 'platform'), name: text(f, 'name'), description: text(f, 'description'),
+      kind: text(f, 'kind') as 'ads' | 'unit', feePercent: num(f, 'feePercent'), minFee: num(f, 'minFee'), minBudget: num(f, 'minBudget'),
+      unitPrice: num(f, 'unitPrice'), unitName: text(f, 'unitName'), active: f.get('active') === 'on'
+    });
+    return 'Đã lưu dịch vụ.';
+  });
+}
+export async function deleteService(_: FormState, f: FormData) {
+  return act(async who => await admin.deleteService(who, text(f, 'slug')) === 'deleted' ? 'Đã xóa.' : 'Dịch vụ đã có đơn nên chỉ được ẩn.');
+}
+export async function userStatus(_: FormState, f: FormData) {
+  return act(async who => { await admin.setUserStatus(who, text(f, 'id'), text(f, 'status') as 'active' | 'locked'); return 'Đã cập nhật.'; });
+}
+export async function adjustWallet(_: FormState, f: FormData) {
+  return act(async who => { await admin.adjustWallet(who, text(f, 'id'), num(f, 'amount'), text(f, 'note')); return 'Đã điều chỉnh ví.'; });
+}
+export async function creditTransaction(_: FormState, f: FormData) {
+  return act(async who => { await admin.creditTransaction(who, text(f, 'id'), text(f, 'email')); return 'Đã cộng tiền.'; });
+}
+export async function savePayment(_: FormState, f: FormData) {
+  return act(async who => {
+    await admin.savePayment(who, { bank: text(f, 'bank'), accountNumber: text(f, 'accountNumber'), accountName: text(f, 'accountName'), prefix: text(f, 'prefix'), minTopup: num(f, 'minTopup') }, text(f, 'password'), text(f, 'code'));
+    return 'Đã đổi tài khoản nhận tiền.';
+  });
+}
+export async function saveSite(_: FormState, f: FormData) {
+  return act(async who => { await admin.saveSite(who, Object.fromEntries(f) as unknown as admin.Site); return 'Đã lưu.'; });
+}

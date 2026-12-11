@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bảng giá | LanTỏa</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+<section><div class="wrap"><h1>Bảng giá</h1>
+<p class="notice">Đây là giá mẫu. Ngân sách quảng cáo trả cho nền tảng và không được giảm; ưu đãi cấp bậc chỉ áp dụng cho phí dịch vụ.</p>
+<label for="level">Cấp bậc của bạn</label><select id="level" style="max-width:320px"></select>
+<div class="chips" id="chips" role="group" aria-label="Lọc theo nền tảng"></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Dịch vụ</th><th>Nền tảng</th><th>Giá</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+<section class="tint"><div class="wrap"><h2>Cấp bậc khách hàng</h2><div class="scroll"><table><thead><tr><th>Cấp bậc</th><th>Điều kiện</th><th>Giảm phí dịch vụ</th></tr></thead><tbody id="levels"></tbody></table></div></div></section>
+</main>
+<footer id="site-footer"></footer>
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+let filter=activePlatforms().some(p=>p[0]===location.hash.slice(1))?location.hash.slice(1):'';
+LEVELS.forEach(l=>$('#level').add(new Option(l.name,l.off)));
+function render(){const off=Number($('#level').value);
+$('#chips').replaceChildren(...[['','Tất cả'],...activePlatforms()].map(([id,n])=>el('button',{type:'button',textContent:n,ariaPressed:String(id===filter),onclick:()=>{filter=id;render()}})));
+$('#rows').replaceChildren(...activeServices().filter(s=>!filter||s.p===filter).map(s=>{
+const price=s.kind==='ads'?`Ngân sách + phí ${+(s.fee*(100-off)/100).toFixed(2)}% (tối thiểu ${money(s.minFee*(100-off)/100)})`:`${money(s.price*(100-off)/100)} / ${s.per}`;
+return el('tr',{},el('td',{},el('strong',{textContent:s.name}),el('div',{className:'muted',textContent:s.desc})),el('td',{textContent:platformName(s.p)}),el('td',{textContent:price}),el('td',{},el('a',{className:'btn small',href:'dat-don.html#'+s.id,textContent:'Đặt'})))}));}
+$('#level').onchange=render;render();
+$('#levels').append(...LEVELS.map(l=>el('tr',{},el('td',{textContent:l.name}),el('td',{textContent:l.rule}),el('td',{textContent:l.off+'%'}))));
+</script>
+</body>
+</html>

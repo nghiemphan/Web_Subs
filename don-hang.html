@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đơn hàng | LanTỏa</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header id="site-header"></header>
+<main>
+<section><div class="wrap"><h1>Đơn hàng của bạn</h1>
+<label for="q">Tìm theo mã đơn</label><input id="q" style="max-width:320px" placeholder="LT..."><div id="list" style="margin-top:20px" aria-live="polite"></div></div></section>
+</main>
+<footer id="site-footer"></footer>
+<script src="assets/config.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const q=$('#q');q.value=location.hash.slice(1);
+function render(){const all=store.read(),k=q.value.trim().toUpperCase(),rows=all.filter(o=>o.code.includes(k));
+if(!rows.length){$('#list').replaceChildren(el('p',{textContent:all.length?'Không có đơn nào khớp mã này.':'Bạn chưa có đơn nào.'}),el('div',{className:'row'},el('a',{className:'btn',href:'dat-don.html',textContent:'Đặt đơn'})));return}
+$('#list').replaceChildren(...rows.map(o=>{const s=service(o.service),off=o.status==='cancelled';
+const box=el('article',{className:'order'},el('header',{},el('h3',{textContent:o.code+': '+s.name}),el('span',{className:'badge'+(off?' off':''),textContent:off?'Đã hủy':'Chờ xác nhận'})),
+el('p',{textContent:platformName(s.p)+', '+(s.kind==='ads'?'ngân sách '+money(o.amount):'số lượng '+o.amount+' '+s.per)+', tạm tính '+money(o.total)}),
+el('p',{className:'muted',textContent:o.link}),el('p',{className:'muted',textContent:'Tạo lúc '+new Date(o.at).toLocaleString('vi-VN')}));
+if(!off)box.append(el('button',{className:'btn ghost small',textContent:'Hủy đơn',onclick:()=>{if(confirm('Hủy đơn '+o.code+'?')){store.write(store.read().map(x=>x.code===o.code?{...x,status:'cancelled'}:x));render()}}}));
+return box}))}
+q.oninput=render;render();
+</script>
+</body>
+</html>
