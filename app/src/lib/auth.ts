@@ -81,7 +81,7 @@ async function useTotp(userId: string, encrypted: string, code?: string) {
   if (!used.length) throw new UserError('Nhập mã 6 số mới nhất trong ứng dụng xác thực.', 401);
 }
 
-async function createSession(userId: string) {
+export async function createSession(userId: string) {
   const token = randomToken(), key = sha256(token);
   await redis().multi().set('session:' + key, userId, 'EX', SESSION_SECONDS).sadd('sessions:' + userId, key).expire('sessions:' + userId, SESSION_SECONDS).exec();
   return token;
@@ -175,4 +175,32 @@ export async function deleteAccount(userId: string, input: { password: string; c
   });
   await logoutAll(userId);
   await sendMail(email, 'Tài khoản đã được xóa', 'Tài khoản LanTỏa gắn với email này đã bị xóa theo yêu cầu của bạn. Nếu không phải bạn, hãy liên hệ hỗ trợ ngay.').catch(console.error);
+}
+
+// Đăng nhập bằng Google (F01). Chỉ gọi sau khi đã kiểm tra mã ID từ Google (xem src/lib/google.ts).
+export async function loginWithGoogle(p: { sub: string; email: string; emailVerified: boolean; name: string }) {
+  const email = normalize(p.email);
+  if (!p.emailVerified) throw new UserError('Email Google chưa được xác minh.', 403);
+  const userId = await transaction(async q => {
+    const [linked] = await q<{ userId: string }>(`select user_id "userId" from oauth_accounts where provider='google' and provider_uid=$1`, [p.sub]);
+    let id = linked?.userId;
+    if (!id) {
+      const [existing] = await q<{ id: string }>('select id from users where lower(email)=$1 for update', [email]);
+      if (existing) id = existing.id;
+      else {
+        const [u] = await q<{ id: string }>('insert into users(email,name,email_verified_at) values ($1,$2,now()) returning id', [email, p.name.trim().slice(0, 80) || email.split('@')[0]]);
+        await q('insert into wallets(user_id) values ($1)', [u.id]);
+        id = u.id;
+      }
+      await q(`insert into oauth_accounts(user_id,provider,provider_uid) values ($1,'google',$2)`, [id, p.sub]);
+      // Google đã xác minh email này, nên tài khoản cũ chưa xác minh cũng coi như đã xác minh.
+      await q('update users set email_verified_at=coalesce(email_verified_at,now()) where id=$1', [id]);
+    }
+    return id;
+  });
+  const [u] = await query<{ status: string; totp_enabled: boolean }>('select status, totp_enabled from users where id=$1', [userId]);
+  if (u.status !== 'active') throw new UserError('Tài khoản này đã bị khóa hoặc đã xóa.', 403);
+  // Tài khoản đã bật xác thực hai lớp phải đăng nhập bằng mật khẩu và mã 6 số.
+  if (u.totp_enabled) throw new UserError('Tài khoản này bật xác thực hai lớp. Hãy đăng nhập bằng mật khẩu và mã 6 số.', 403);
+  return { token: await createSession(userId) };
 }
