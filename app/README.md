@@ -50,13 +50,20 @@ Kết quả lần đầu (máy thử 4 nhân, bản build thật, Postgres và R
 3. Mở Shell của `lantoa-web`: `npm run seed`, rồi `npm run set-payment -- ...`.
 4. Trên SePay, đặt webhook tới `https://<tên-miền>/api/webhooks/sepay`, kiểu xác thực HMAC-SHA256, cùng khóa với `SEPAY_WEBHOOK_SECRET`.
 
+## Cấu hình thêm cho bản chạy thật
+
+Đặt trên Render (đã khai trong `render.yaml`, xem giải thích trong `.env.example`):
+
+- **Gửi email**: `SMTP_URL`, `MAIL_FROM` cho `lantoa-worker`. Chưa đặt thì thư chỉ nằm trong hàng đợi và khách mới không xác minh được email.
+- **Tin báo Telegram**: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` cho `lantoa-worker`.
+- **Đăng nhập Google**: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` cho `lantoa-web`; địa chỉ chuyển hướng `APP_URL/api/auth/google/callback`. Chưa đặt thì nút Google tự ẩn.
+
 ## Chưa có, phải làm trước khi nhận khách thật
 
-- **Gửi email**: thư mới chỉ xếp vào hàng đợi, chưa gửi. Bản trên mạng chưa xác minh được tài khoản mới.
-- Đăng nhập bằng Google, tải logo lên, đính kèm tệp cho đơn.
-- Đối soát với API của SePay (hiện chỉ đối soát ví với sổ cái).
-- Cloudflare, cảnh báo giám sát, diễn tập khôi phục dữ liệu, thử tải, điều khoản và chính sách riêng tư.
-- Chính sách CSP còn cho phép script nội tuyến.
+- Thử với SePay thật và đối soát với API của SePay (hiện chỉ đối soát ví với sổ cái).
+- Cấu hình Cloudflare, theo dõi `/api/health` từ bên ngoài, diễn tập khôi phục dữ liệu, chạy lại thử tải trên staging.
+- Điều khoản và chính sách bảo mật đang là bản nháp: cần luật sư duyệt và điền thông tin doanh nghiệp.
+- Thông báo qua Zalo.
 
 ## Khi có sự cố
 
