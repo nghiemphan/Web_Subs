@@ -38,6 +38,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         {s.zalo && <p><a href={s.zalo} rel="noopener">Zalo</a></p>}
         {s.facebook && <p><a href={s.facebook} rel="noopener">Facebook</a></p>}
         {s.address && <p>{s.address}</p>}
+        <p className="footer-links"><Link href="/dieu-khoan">Điều khoản sử dụng</Link><Link href="/chinh-sach-bao-mat">Chính sách bảo mật</Link></p>
       </div></footer>
     </body></html>
   );
