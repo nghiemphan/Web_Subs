@@ -6,6 +6,7 @@ import { SERVICE_COLUMNS, type Service } from './catalog';
 import { requireRole, type Session } from './auth';
 import { storeFile } from './files';
 import { appUrl, sendMail } from './mail';
+import { announceUpgrade, upgradeLevel } from './levels';
 import { money } from './pricing';
 
 export type Status = 'pending' | 'confirmed' | 'running' | 'completed' | 'cancelled' | 'partially_refunded';
@@ -172,7 +173,8 @@ export async function setStatus(who: Session, id: string, to: Status) {
     const o = await lock(q, who, id);
     if (NEXT[o.status] !== to) throw new UserError('Không thể chuyển trạng thái như vậy.');
     await move(q, who, o, to);
-  });
+    return to === 'completed' ? upgradeLevel(q, o.userId) : null;
+  }).then(announceUpgrade);
   await notifyStatus(id, to);
 }
 export async function partialRefund(who: Session, id: string, amount: number, note: string) {
@@ -182,7 +184,8 @@ export async function partialRefund(who: Session, id: string, amount: number, no
     if (o.status !== 'running') throw new UserError('Chỉ hoàn một phần khi đơn đang chạy.');
     if (!Number.isInteger(amount) || amount < 1 || amount > o.total) throw new UserError('Số tiền hoàn không hợp lệ.');
     await move(q, who, o, 'partially_refunded', amount, note.slice(0, 500));
-  });
+    return upgradeLevel(q, o.userId);
+  }).then(announceUpgrade);
   await notifyStatus(id, 'partially_refunded', amount);
 }
 
