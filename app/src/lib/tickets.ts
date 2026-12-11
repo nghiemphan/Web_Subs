@@ -4,8 +4,9 @@ import { limit } from './rate-limit';
 import { sendMail, appUrl } from './mail';
 import type { Session } from './auth';
 
-export type Ticket = { id: string; userId: string; subject: string; status: 'open' | 'answered' | 'closed'; updatedAt: Date };
-const COLUMNS = `id, user_id "userId", subject, status, updated_at "updatedAt"`;
+export type Ticket = { id: string; userId: string; subject: string; status: 'open' | 'answered' | 'closed'; updatedAt: Date; orderId: string | null; orderCode: string | null };
+const COLUMNS = `t.id, t.user_id "userId", t.subject, t.status, t.updated_at "updatedAt", t.order_id "orderId", o.code "orderCode"`;
+const FROM = 'tickets t left join orders o on o.id=t.order_id';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isStaff = (who: Session) => who.role !== 'customer' && who.totpEnabled;
 function clean(body: string) {
@@ -14,23 +15,33 @@ function clean(body: string) {
   return text;
 }
 
-export async function createTicket(userId: string, input: { subject: string; body: string }) {
+export async function createTicket(userId: string, input: { subject: string; body: string; orderId?: string }) {
   const subject = input.subject.trim().slice(0, 150);
   if (subject.length < 3) throw new UserError('Nhập tiêu đề.');
   const body = clean(input.body);
   await limit('ticket:' + userId, 5, 3600);
   return transaction(async q => {
-    const [t] = await q<{ id: string }>('insert into tickets(user_id,subject) values ($1,$2) returning id', [userId, subject]);
+    // Chỉ gắn được đơn của chính khách.
+    let orderId: string | null = null;
+    if (input.orderId) {
+      const [o] = UUID.test(input.orderId) ? await q<{ id: string }>('select id from orders where id=$1 and user_id=$2', [input.orderId, userId]) : [];
+      if (!o) throw new UserError('Không tìm thấy đơn này trong tài khoản của bạn.');
+      orderId = o.id;
+    }
+    const [t] = await q<{ id: string }>('insert into tickets(user_id,subject,order_id) values ($1,$2,$3) returning id', [userId, subject, orderId]);
     await q('insert into ticket_messages(ticket_id,author_id,body) values ($1,$2,$3)', [t.id, userId, body]);
     return t.id;
   });
 }
 export const listTickets = (who: Session) => isStaff(who)
-  ? query<Ticket>(`select ${COLUMNS} from tickets order by (status='open') desc, updated_at desc limit 50`)
-  : query<Ticket>(`select ${COLUMNS} from tickets where user_id=$1 order by updated_at desc limit 50`, [who.id]);
+  ? query<Ticket>(`select ${COLUMNS} from ${FROM} order by (t.status='open') desc, t.updated_at desc limit 50`)
+  : query<Ticket>(`select ${COLUMNS} from ${FROM} where t.user_id=$1 order by t.updated_at desc limit 50`, [who.id]);
+// Yêu cầu hỗ trợ gắn với một đơn; quyền xem đơn đã được kiểm tra ở nơi gọi.
+export const ticketsForOrder = (orderId: string) =>
+  query<Ticket>(`select ${COLUMNS} from ${FROM} where t.order_id=$1 order by t.created_at desc`, [orderId]);
 
 async function find(who: Session, id: string) {
-  const [t] = UUID.test(id) ? await query<Ticket>(`select ${COLUMNS} from tickets where id=$1`, [id]) : [];
+  const [t] = UUID.test(id) ? await query<Ticket>(`select ${COLUMNS} from ${FROM} where t.id=$1`, [id]) : [];
   if (!t || (t.userId !== who.id && !isStaff(who))) throw new UserError('Không tìm thấy yêu cầu.', 404);
   return t;
 }

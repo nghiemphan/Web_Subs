@@ -1,4 +1,8 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ticketsForOrder } from '@/lib/tickets';
+
+const TICKET_LABEL = { open: 'Chờ trả lời', answered: 'Đã trả lời', closed: 'Đã đóng' };
 import { ActionForm, Field } from '@/components/ActionForm';
 import { Page } from '@/components/Page';
 import { UserError } from '@/lib/errors';
@@ -16,6 +20,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   const user = await requireUser();
   const o = await getOrder(user, (await params).id).catch(e => { if (e instanceof UserError) notFound(); throw e; });
   const staff = user.role !== 'customer' && user.totpEnabled;
+  const tickets = await ticketsForOrder(o.id);
   return <Page title={o.code}>
     <p><span className="badge">{STATUS_LABEL[o.status]}</span></p>
     <p>{o.serviceName}</p>
@@ -36,6 +41,11 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
       <input id="file" name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.docx,.csv" />
       <Field name="note" label="Ghi chú cho khách (không bắt buộc)" maxLength={300} />
     </ActionForm>}
+
+    <h2 style={{ marginTop: 24 }}>Hỗ trợ</h2>
+    {tickets.map(t => <p key={t.id}><Link href={'/ho-tro/' + t.id}>{t.subject}</Link> <span className="badge">{TICKET_LABEL[t.status]}</span></p>)}
+    {o.userId === user.id && <p><Link className="btn ghost small" href={'/ho-tro?don=' + o.id}>Hỏi về đơn này</Link></p>}
+    {!tickets.length && o.userId !== user.id && <p className="muted">Không có yêu cầu hỗ trợ.</p>}
 
     {staff && <StaffPanel user={user} orderId={o.id} />}
 

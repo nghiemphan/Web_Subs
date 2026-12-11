@@ -88,7 +88,7 @@ export async function cancelOrder(_: FormState, f: FormData) {
 }
 export async function createTicket(_: FormState, f: FormData) {
   const user = await requireUser();
-  return run(async () => { redirect('/ho-tro/' + await tickets.createTicket(user.id, { subject: text(f, 'subject'), body: text(f, 'body') })); });
+  return run(async () => { redirect('/ho-tro/' + await tickets.createTicket(user.id, { subject: text(f, 'subject'), body: text(f, 'body'), orderId: text(f, 'orderId') || undefined })); });
 }
 export async function replyTicket(_: FormState, f: FormData) {
   const user = await requireUser();
