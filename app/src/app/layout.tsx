@@ -20,6 +20,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <Link className="logo" href="/">{s.appName}</Link>
         <nav aria-label="Chính">
           <Link href="/bang-gia">Bảng giá</Link>
+          <Link href="/cong-cu">Công cụ</Link>
           {user ? <>
             <Link href="/dat-don">Đặt đơn</Link><Link href="/don-hang">Đơn hàng</Link><Link href="/nap-tien">Nạp tiền</Link><Link href="/ho-tro">Hỗ trợ</Link><Link href="/tai-khoan">Tài khoản</Link>
             {user.role !== 'customer' && <Link href="/admin">Quản trị</Link>}

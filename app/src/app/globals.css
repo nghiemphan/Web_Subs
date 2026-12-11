@@ -63,8 +63,8 @@ summary{cursor:pointer;font-weight:600}
 details p{margin-top:8px;color:var(--muted)}
 
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
-.chips button{font:600 .9rem 'Be Vietnam Pro',system-ui,sans-serif;border:1px solid var(--border-input);background:#fff;color:var(--text);border-radius:999px;padding:7px 14px;cursor:pointer}
-.chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips button,.chips a{font:600 .9rem 'Be Vietnam Pro',system-ui,sans-serif;border:1px solid var(--border-input);background:#fff;color:var(--text);border-radius:999px;padding:7px 14px;cursor:pointer;text-decoration:none}
+.chips button[aria-pressed=true],.chips a[aria-current=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:560px}
 th,td{text-align:left;padding:12px;border-bottom:1px solid var(--border);vertical-align:top}
@@ -78,7 +78,7 @@ th{background:var(--surface);font-size:.9rem}
 .notice{background:#fff6e0;border-left:4px solid var(--sun);padding:10px 14px;margin:14px 0;font-size:.95rem}
 .chars{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chars button{font-size:1.2rem;min-width:46px;height:46px;border:1px solid var(--border);background:#fff;border-radius:8px;cursor:pointer;color:var(--text)}
-#qr svg{width:220px;height:220px;display:block;margin-top:16px}
+#qr svg,svg#qr{width:220px;height:220px;display:block;margin-top:16px}
 
 footer{background:var(--text);color:#cfe0da;padding:32px 0;font-size:.95rem}
 footer a{color:#fff}

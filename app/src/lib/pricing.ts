@@ -12,3 +12,10 @@ export function quote(s: Priced, amount: number, discountPercent = 0) {
   const fee = Math.round(rawFee * (100 - discountPercent) / 100);
   return { budget, fee, total: budget + fee };
 }
+
+// Giá hiển thị trên bảng giá sau ưu đãi cấp bậc, khớp với cách quote() tính phí.
+export function priceLabel(s: Priced & { unitName?: string | null }, discountPercent = 0) {
+  const k = (100 - discountPercent) / 100;
+  if (s.kind === 'ads') return `Ngân sách + phí ${+(s.feePercent! * k).toFixed(2)}% (tối thiểu ${money(Math.round(s.minFee! * k))})`;
+  return `${money(Math.round(s.unitPrice! * k))} / ${s.unitName ?? 'đơn vị'}`;
+}

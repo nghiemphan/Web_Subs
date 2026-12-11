@@ -15,12 +15,13 @@ Quy ước: `[x]` xong và đã có kiểm thử, `[~]` làm được một ph�
 - [ ] T05 Hỏi luật sư và kế toán các điểm ở mục 6
 
 ## Giai đoạn 1: Nền tảng
-- [~] T06 Khởi tạo dự án Next.js, chuyển giao diện sang
-  - Đã có trang chủ (rút gọn), bảng giá đọc từ cơ sở dữ liệu và các trang tài khoản, ví, đơn
-  - Còn thiếu: lọc theo nền tảng, giá theo cấp bậc trên bảng giá, lưu đệm (F04); trang công cụ miễn phí (F16)
+- [x] T06 Khởi tạo dự án Next.js, chuyển giao diện sang
+  - Trang chủ (rút gọn), bảng giá đọc từ cơ sở dữ liệu, các trang tài khoản, ví, đơn
+  - Bảng giá (F04): lọc theo nền tảng, xem giá theo cấp bậc (mặc định cấp của khách đang đăng nhập), bảng cấp bậc, lưu đệm Redis 5 phút, tự xóa khi quản trị sửa dịch vụ
+  - Trang công cụ miễn phí `/cong-cu` (F16): tạo mã QR (hỗ trợ tiếng Việt, tải PNG), sao chép ký tự đặc biệt
 - [x] T07 Migration 17 bảng và dữ liệu mẫu
 - [~] T08 Test tự động và môi trường staging
-  - 70 test tự động chạy qua; đã viết render.yaml
+  - 79 test tự động chạy qua; đã viết render.yaml
   - CI: `.github/workflows/test.yml` chạy kiểm tra kiểu, test và build mỗi lần đẩy mã (nếu tách `app` thành kho riêng thì chuyển tệp vào `app/.github/workflows/` và bỏ dòng `working-directory`)
   - Còn thiếu: dựng staging (cần tài khoản ở T04)
 

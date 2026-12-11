@@ -4,7 +4,7 @@ import { post } from './wallet';
 import { confirmIdentity, logoutAll, requireRole, type Session } from './auth';
 import { sendMail } from './mail';
 import { money } from './pricing';
-import { SERVICE_COLUMNS, type Service } from './catalog';
+import { clearCatalogCache, SERVICE_COLUMNS, type Service } from './catalog';
 import type { Order, Status } from './orders';
 
 const audit = (q: Tx, who: Session, action: string, target: string, before: unknown, after: unknown) =>
@@ -47,18 +47,21 @@ export async function saveService(who: Session, s: ServiceInput) {
         ads ? null : s.unitPrice, ads ? null : s.unitName!.trim().slice(0, 20), s.active]);
     await audit(q, who, 'service.save', s.slug, before, s);
   });
+  await clearCatalogCache();
 }
 export async function deleteService(who: Session, slug: string): Promise<'deleted' | 'hidden'> {
   requireRole(who, 'admin');
-  return transaction(async q => {
+  const result = await transaction(async q => {
     const [s] = await q<{ id: string }>('select * from services where slug=$1 for update', [slug]);
     if (!s) throw new UserError('Không tìm thấy dịch vụ.', 404);
     const used = await q('select 1 from orders where service_id=$1 limit 1', [s.id]);
     // Đã có đơn thì chỉ ẩn để lịch sử không mất.
     await q(used.length ? 'update services set active=false where id=$1' : 'delete from services where id=$1', [s.id]);
     await audit(q, who, 'service.delete', slug, s, null);
-    return used.length ? 'hidden' : 'deleted';
+    return used.length ? 'hidden' as const : 'deleted' as const;
   });
+  await clearCatalogCache();
+  return result;
 }
 
 export async function findUsers(who: Session, search = '', page = 1) {
