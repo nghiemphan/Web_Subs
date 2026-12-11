@@ -20,8 +20,8 @@ Quy ước: `[x]` xong và đã có kiểm thử, `[~]` làm được một ph�
   - Còn thiếu: lọc theo nền tảng, giá theo cấp bậc trên bảng giá, lưu đệm (F04); trang công cụ miễn phí (F16)
 - [x] T07 Migration 17 bảng và dữ liệu mẫu
 - [~] T08 Test tự động và môi trường staging
-  - 70 test tự động chạy qua; đã viết render.yaml và cấu hình CI (chưa chạy lần nào)
-  - Tệp CI chưa nằm trên máy bạn: tự đặt tệp test.yml vào `app/.github/workflows/`
+  - 70 test tự động chạy qua; đã viết render.yaml
+  - CI: `.github/workflows/test.yml` chạy kiểm tra kiểu, test và build mỗi lần đẩy mã (nếu tách `app` thành kho riêng thì chuyển tệp vào `app/.github/workflows/` và bỏ dòng `working-directory`)
   - Còn thiếu: dựng staging (cần tài khoản ở T04)
 
 Xong khi: staging chạy được, bảng giá đọc từ cơ sở dữ liệu.
