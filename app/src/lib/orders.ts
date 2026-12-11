@@ -5,6 +5,8 @@ import { post } from './wallet';
 import { SERVICE_COLUMNS, type Service } from './catalog';
 import { requireRole, type Session } from './auth';
 import { storeFile } from './files';
+import { appUrl, sendMail } from './mail';
+import { money } from './pricing';
 
 export type Status = 'pending' | 'confirmed' | 'running' | 'completed' | 'cancelled' | 'partially_refunded';
 export const STATUS_LABEL: Record<Status, string> = { pending: 'Chờ xác nhận', confirmed: 'Đã duyệt kế hoạch', running: 'Đang chạy', completed: 'Hoàn thành', cancelled: 'Đã hủy', partially_refunded: 'Đã dừng, hoàn một phần' };
@@ -14,11 +16,31 @@ const COLUMNS = `id, code, user_id "userId", status, quantity, budget, fee, tota
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const notFound = () => new UserError('Không tìm thấy đơn.', 404);
 
+// Thư báo cho khách, gửi sau khi giao dịch đã lưu. Lỗi gửi thư không làm hỏng thao tác chính.
+const STATUS_MAIL: Partial<Record<Status, string>> = {
+  pending: 'Chúng tôi đã nhận đơn và sẽ liên hệ để chốt kế hoạch.',
+  confirmed: 'Kế hoạch cho đơn đã được duyệt.',
+  running: 'Đơn đã bắt đầu chạy.',
+  completed: 'Đơn đã hoàn thành. Cảm ơn bạn đã tin dùng.',
+  cancelled: 'Đơn đã hủy và tiền đã hoàn về ví.',
+  partially_refunded: 'Đơn đã dừng và được hoàn một phần.',
+};
+export async function notifyCustomer(orderId: string, subject: string, body: string) {
+  try {
+    const [o] = await query<{ email: string; code: string; status: string }>(`select u.email, o.code, u.status from orders o join users u on u.id=o.user_id where o.id=$1`, [orderId]);
+    if (!o || o.status !== 'active') return;
+    await sendMail(o.email, `${o.code}: ${subject}`, `${body}\n\nXem chi tiết: ${appUrl('/don-hang/' + orderId)}`);
+  } catch (e) { console.error('notify', e); }
+}
+const notifyStatus = (orderId: string, to: Status, refund = 0) =>
+  notifyCustomer(orderId, STATUS_LABEL[to], STATUS_MAIL[to]! + (refund ? ` Số tiền hoàn: ${money(refund)}.` : ''));
+
 export async function createOrder(userId: string, input: { service: string; amount: number; targetUrl: string; note: string; idempotencyKey: string }): Promise<Order> {
   if (!UUID.test(input.idempotencyKey)) throw new UserError('Yêu cầu không hợp lệ, hãy tải lại trang.');
   const url = input.targetUrl.trim();
   if (!/^https?:\/\/[^\s.]+\.\S+$/i.test(url) || url.length > 500) throw new UserError('Đường dẫn phải bắt đầu bằng http:// hoặc https://');
-  return transaction(async q => {
+  let created = false;
+  const order = await transaction(async q => {
     const existing = () => q<Order>(`select ${COLUMNS} from orders where user_id=$1 and idempotency_key=$2`, [userId, input.idempotencyKey]);
     const [done] = await existing();
     if (done) return done;
@@ -32,8 +54,11 @@ export async function createOrder(userId: string, input: { service: string; amou
     if (!order) return (await existing())[0];
     await post(q, { userId, amount: -order.total, kind: 'order', refId: order.id, note: order.code });
     await q(`insert into order_events(order_id,actor_id,to_status) values ($1,$2,'pending')`, [order.id, userId]);
+    created = true;
     return order;
   });
+  if (created) await notifyStatus(order.id, 'pending');
+  return order;
 }
 
 // Bộ lọc dùng chung cho danh sách đơn của khách và của quản trị. Ngày tính theo giờ Việt Nam.
@@ -97,7 +122,7 @@ export async function addOrderFile(who: Session, id: string, file: { name: strin
     await q('insert into order_files(order_id,file_key,uploaded_by,name,note) values ($1,$2,$3,$4,$5)', [o.id, fileId, who.id, file.name, note.trim().slice(0, 300)]);
     await q(`insert into audit_logs(actor_id,action,target,after) values ($1,'order.file',$2,$3)`, [who.id, o.code, { file: file.name, fileId }]);
     return fileId;
-  });
+  }).then(async fileId => { await notifyCustomer(id, 'Có báo cáo mới', `Chúng tôi vừa gửi báo cáo "${file.name}" cho đơn của bạn.`); return fileId; });
 }
 export async function removeOrderFile(who: Session, id: string, fileId: string) {
   requireRole(who, 'staff');
@@ -138,6 +163,7 @@ export async function cancelOrder(who: Session, id: string) {
     if (!allowed.includes(o.status)) throw new UserError('Đơn ở trạng thái này không hủy được. Hãy liên hệ hỗ trợ.');
     await move(q, who, o, 'cancelled', o.total);
   });
+  await notifyStatus(id, 'cancelled', (await query<{ total: number }>('select total from orders where id=$1', [id]))[0].total);
 }
 const NEXT: Partial<Record<Status, Status>> = { pending: 'confirmed', confirmed: 'running', running: 'completed' };
 export async function setStatus(who: Session, id: string, to: Status) {
@@ -147,6 +173,7 @@ export async function setStatus(who: Session, id: string, to: Status) {
     if (NEXT[o.status] !== to) throw new UserError('Không thể chuyển trạng thái như vậy.');
     await move(q, who, o, to);
   });
+  await notifyStatus(id, to);
 }
 export async function partialRefund(who: Session, id: string, amount: number, note: string) {
   requireRole(who, 'admin');
@@ -156,6 +183,7 @@ export async function partialRefund(who: Session, id: string, amount: number, no
     if (!Number.isInteger(amount) || amount < 1 || amount > o.total) throw new UserError('Số tiền hoàn không hợp lệ.');
     await move(q, who, o, 'partially_refunded', amount, note.slice(0, 500));
   });
+  await notifyStatus(id, 'partially_refunded', amount);
 }
 
 // ---- Giao việc và ghi chú nội bộ (F12) ----

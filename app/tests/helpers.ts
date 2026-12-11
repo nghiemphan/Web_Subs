@@ -12,3 +12,9 @@ export async function makeUser(balance = 0, role = 'customer') {
 export const balanceOf = async (id: string) => (await query<{ balance: number }>('select balance from wallets where user_id=$1', [id]))[0].balance;
 // Số dư mọi ví phải bằng tổng các dòng sổ cái.
 export const mismatches = () => query('select w.id from wallets w left join ledger_entries l on l.wallet_id=w.id group by w.id having w.balance <> coalesce(sum(l.amount),0)');
+// Thư đã xếp hàng gửi tới một địa chỉ (đọc trong Redis của môi trường test).
+export async function mailsTo(email: string) {
+  const { redis } = await import('@/lib/redis');
+  return (await redis().lrange('mail:queue', 0, -1)).map(m => JSON.parse(m) as { to: string; subject: string; text: string }).filter(m => m.to === email);
+}
+export const emailOf = async (id: string) => (await query<{ email: string }>('select email from users where id=$1', [id]))[0].email;

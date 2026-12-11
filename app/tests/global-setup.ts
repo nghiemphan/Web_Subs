@@ -8,7 +8,7 @@ export default async function () {
   const c = new pg.Client(url); await c.connect();
   await c.query('drop schema public cascade; create schema public'); await c.end();
   await migrate(url); await seed(url);
-  // Xóa bảng giá lưu đệm của lần chạy trước, vì mã dịch vụ đã đổi sau khi tạo lại dữ liệu.
+  // Redis của test (db 1) chỉ dùng cho test: xóa sạch đệm, hàng đợi thư, bộ đếm của lần chạy trước.
   const r = new Redis(process.env.TEST_REDIS_URL || 'redis://localhost:6379/1');
-  const keys = await r.keys('cache:*'); if (keys.length) await r.del(...keys); await r.quit();
+  await r.flushdb(); await r.quit();
 }
