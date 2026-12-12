@@ -21,7 +21,7 @@ Mở http://localhost:3000.
 ## Tạo tài khoản quản trị
 
 1. Đăng ký trên web. Khi chạy `npm run dev`, thư xác minh **không được gửi đi** mà in ra cửa sổ PowerShell; mở liên kết ở đó.
-2. `npm run create-admin -- email@cua.ban`
+2. `npm run create-admin -- email@cua.ban` (thêm `staff` sau email để cấp quyền nhân viên, `customer` để thu hồi)
 3. Đăng nhập, vào **Tài khoản**, bấm **Tạo khóa**, thêm khóa vào Google Authenticator, nhập mã 6 số.
 4. Mục **Quản trị** hiện trên thanh trên cùng.
 
@@ -45,8 +45,10 @@ Kết quả lần đầu (máy thử 4 nhân, bản build thật, Postgres và R
 
 ## Đưa lên mạng thử (Render)
 
-1. Tạo kho GitHub từ **nội dung thư mục `app`** (`render.yaml` phải nằm ở gốc kho). Không đẩy tệp `.env`.
-2. Trên Render: New, Blueprint, chọn kho. Điền các biến được hỏi. Các gói này tính tiền.
+Hướng dẫn từng bước đầy đủ: [`DEPLOY.md`](../DEPLOY.md) ở gốc kho.
+
+1. `render.yaml` nằm ở gốc kho, các dịch vụ dùng `rootDir: app`; dùng thẳng kho này. Không đẩy tệp `.env`.
+2. Trên Render: New, Blueprint, chọn kho, nhánh `main`. Điền các biến được hỏi. Các gói này tính tiền.
 3. Mở Shell của `lantoa-web`: `npm run seed`, rồi `npm run set-payment -- ...`.
 4. Trên SePay, đặt webhook tới `https://<tên-miền>/api/webhooks/sepay`, kiểu xác thực HMAC-SHA256, cùng khóa với `SEPAY_WEBHOOK_SECRET`.
 
