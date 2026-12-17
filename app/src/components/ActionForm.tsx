@@ -16,6 +16,7 @@ export function ActionForm({ action, submit, children, turnstile, className = 'p
       <div className="row"><button className="btn" disabled={pending}>{pending ? 'Đang xử lý' : submit}</button></div>
       <p className="err" role="alert">{state.error}</p>
       {state.ok && <p className="okmsg" role="status">{state.ok}</p>}
+      {state.qr && <svg viewBox={`0 0 ${state.qr.size} ${state.qr.size}`} width={220} height={220} role="img" aria-label="Mã QR xác thực hai lớp" shapeRendering="crispEdges" style={{ background: '#fff', display: 'block', margin: '12px 0' }}><path d={state.qr.path} fill="#000" /></svg>}
       {state.data && Object.entries(state.data).map(([k, v]) => <p key={k}>{k}: <code style={{ wordBreak: 'break-all' }}>{v}</code></p>)}
     </form>
   );

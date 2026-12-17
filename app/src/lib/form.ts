@@ -1,6 +1,6 @@
 import { unstable_rethrow } from 'next/navigation';
 import { UserError } from './errors';
-export type FormState = { error?: string; ok?: string; data?: Record<string, string> };
+export type FormState = { error?: string; ok?: string; data?: Record<string, string>; qr?: { size: number; path: string } };
 
 // Chỉ hiện thông báo của UserError; lỗi khác ghi log và báo chung.
 export async function run(fn: () => Promise<FormState | void>): Promise<FormState> {

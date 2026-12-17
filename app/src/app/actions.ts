@@ -7,6 +7,7 @@ import * as tickets from '@/lib/tickets';
 import { createTopup } from '@/lib/topup';
 import { limit } from '@/lib/rate-limit';
 import { run, text, type FormState } from '@/lib/form';
+import { makeQr, qrPath } from './cong-cu/qr';
 import { checkTurnstile, clientIp, requireUser, setSessionCookie, clearSessionCookie, sessionToken } from '@/lib/web';
 
 export async function register(_: FormState, f: FormData) {
@@ -60,7 +61,8 @@ export async function startTotp(_: FormState) {
   const user = await requireUser();
   return run(async () => {
     const { secret, uri } = await auth.startTotp(user.id);
-    return { ok: 'Thêm khóa này vào ứng dụng xác thực rồi nhập mã ở ô bên dưới.', data: { 'Khóa': secret, 'Liên kết': uri } };
+    const qr = makeQr(uri);
+    return { ok: 'Quét mã QR bằng ứng dụng xác thực (Google Authenticator, Authy...) rồi nhập mã 6 số ở ô bên dưới. Không quét được thì nhập khóa bên dưới bằng tay.', qr: { size: qr.size + 8, path: qrPath(qr) }, data: { 'Khóa': secret } };
   });
 }
 export async function confirmTotp(_: FormState, f: FormData) {
